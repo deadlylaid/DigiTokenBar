@@ -154,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             .environment(store).environment(languageStore).environment(updater).environment(windowNavigation)
             .environment(digimon).environment(digimonHub))
         }
+        homeWindow.onClose = { [unowned self] in self.digimonHub.setPreview(nil) }
         if AppEnv.isBundledApp, HomeWindowController.opensOnLaunch(.standard) { homeWindow.show() }
 
         observeStore()
@@ -728,6 +729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// 팝오버가 닫히면 호스팅 컨트롤러 해제(숨은 트리 재레이아웃 비용 제거) + 메뉴바 애니메이션 재개.
     func popoverDidClose(_ notification: Notification) {
         stopOutsideClickMonitor()
+        digimonHub.setPreview(nil)   // a decoration tried on in the shop comes off with the popover
         popover.contentViewController = nil
         syncMenuAnimation()
     }

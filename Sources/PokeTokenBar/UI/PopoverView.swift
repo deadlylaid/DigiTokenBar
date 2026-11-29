@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Home, and the Digimon dex (`collection`).
-enum PopoverTab { case home, collection }
+/// Home, the Digimon dex (`collection`) and the surprise shop (step 22).
+enum PopoverTab { case home, collection, shop }
 
 /// 팝오버 치수의 단일 소스. 자식이 쓸 수 있는 폭을 알아야 할 때 이 값을 쓴다 — 넘치는 자식이
 /// 부모 폭을 부풀리므로 GeometryReader 로 재면 순환한다.
@@ -130,25 +130,42 @@ struct PopoverView: View {
             updateBanner
             // Home and the Digimon dex.
             if let digimon, let digimonHub {
+                let t = DigimonText(languageStore.language)
                 Picker("", selection: $nav.tab) {
                     Text(l.home).tag(PopoverTab.home)
-                    Text(DigimonText(languageStore.language).dexTab).tag(PopoverTab.collection)
+                    Text(t.dexTab).tag(PopoverTab.collection)
+                    // A dot when the points grew enough for something new since the shop was last open.
+                    Text(digimon.shopHasNews() ? t.shopTabNews : t.shopTab).tag(PopoverTab.shop)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .onChange(of: nav.tab) { old, new in
+                    // Leaving the shop drops a decoration being tried on; opening or leaving it marks the points seen.
+                    if old == .shop || new == .shop { digimon.markShopSeen() }
+                    if new != .shop { digimonHub.setPreview(nil) }
+                }
                 if nav.tab == .collection {
                     DigimonDexView(digimon: digimon, hub: digimonHub, language: languageStore.language)
                         .frame(height: 590)
                 } else {
+                    // Home and the shop share the scene: in the shop it shows what is being tried on.
                     DigimonScenePanel(hub: digimonHub, language: languageStore.language)
                 }
+                if nav.tab == .shop {
+                    ScrollView {
+                        SurpriseShopPanel(digimon: digimon, t: t, hub: digimonHub, boxed: false)
+                            .reservesScrollerLane()
+                    }
+                    .frame(height: 400)
+                }
             }
-            if nav.tab != .collection {
+            if nav.tab == .home {
                 // Fixed height so the popover never grows past the screen.
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if let digimon, let digimonHub {
-                            DigimonStatusView(digimon: digimon, hub: digimonHub, language: languageStore.language)
+                            DigimonStatusView(digimon: digimon, hub: digimonHub, language: languageStore.language,
+                                              openShop: { nav.tab = .shop })
                         }
                         Divider()
                         header

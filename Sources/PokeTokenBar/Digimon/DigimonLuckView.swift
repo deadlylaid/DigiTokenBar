@@ -98,8 +98,8 @@ struct DigimonTodayView: View {
     let digimon: DigimonStore
     let hub: DigimonSceneHub
     let t: DigimonText
-    /// The surprise shop under the stamp row (`shopOpen` from the start for a capture of it).
-    @State var shopOpen = false
+    /// Opens the shop tab; the surprise points are its shortcut.
+    var openShop: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -120,7 +120,6 @@ struct DigimonTodayView: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
             stamps
-            if shopOpen { SurpriseShopPanel(digimon: digimon, t: t) }
         }
     }
 
@@ -169,17 +168,18 @@ struct DigimonTodayView: View {
                     .help(t.ownedHelp(bag.ownedTotal))
                     .accessibilityLabel(t.ownedHelp(bag.ownedTotal))
             }
-            // Opens the surprise shop (step 19); shown from 0 points so the shop is easy to find.
-            Button { withAnimation(.easeOut(duration: 0.15)) { shopOpen.toggle() } } label: {
+            // The way to the shop tab (step 22); shown from 0 points so the shop is easy to find.
+            Button { openShop?() } label: {
                 HStack(spacing: 3) {
                     Label(t.surpriseTitle(digimon.surprisePoints), systemImage: "exclamationmark.bubble.fill")
                         .monospacedDigit()
-                    Image(systemName: shopOpen ? "chevron.up" : "chevron.down").font(.system(size: 7, weight: .semibold))
+                    if openShop != nil { Image(systemName: "chevron.right").font(.system(size: 7, weight: .semibold)) }
                 }
-                .font(.caption).foregroundStyle(shopOpen ? Color.accentColor : Color.secondary)
+                .font(.caption).foregroundStyle(Color.secondary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(openShop == nil)
             .help("\(t.surpriseHelp) \(t.shopOpenHelp)")
             .accessibilityLabel(t.shopOpenHelp)
             .accessibilityValue(t.surpriseTitle(digimon.surprisePoints))

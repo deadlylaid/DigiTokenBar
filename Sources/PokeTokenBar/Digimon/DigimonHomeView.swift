@@ -349,6 +349,8 @@ struct DigimonStatusView: View {
     let digimon: DigimonStore
     let hub: DigimonSceneHub
     let language: AppLanguage
+    /// Opens the shop tab (the home's surprise points lead there).
+    var openShop: (() -> Void)?
     @State private var picked: String?
     @State private var battleMessage: String?
 
@@ -364,7 +366,7 @@ struct DigimonStatusView: View {
             if !digimon.candidates.isEmpty { choice }
             if digimon.canChooseEggLine { eggChoice }
             if digimon.canBattle { battle }
-            DigimonTodayView(digimon: digimon, hub: hub, t: t)
+            DigimonTodayView(digimon: digimon, hub: hub, t: t, openShop: openShop)
         }
     }
 

@@ -294,6 +294,24 @@ final class DigimonStore {
     // MARK: Surprise shop (step 19)
 
     var shop: ShopBook { state.shop ?? ShopBook() }
+
+    /// UserDefaults key: the surprise points the shop tab last showed.
+    static let shopSeenKey = "digimonShopSeenPoints"
+    /// The cheapest thing worth a visit: a charm (none waiting), a decoration not owned, a golden
+    /// Digimental. A fragment (5 points) is left out: nearly always affordable, it would keep the dot on.
+    var cheapestShopNews: Int? {
+        var prices = DigimonDecor.allCases.filter { !shop.owned.contains($0) }.map(\.price) + [DigimentalRules.goldenTradeCost]
+        if charm == nil { prices.append(ShopRules.charmCost) }
+        return prices.min()
+    }
+    /// The points grew since the shop was last open, and now buy something new there.
+    func shopHasNews(defaults: UserDefaults = .standard) -> Bool {
+        guard surprisePoints > defaults.integer(forKey: Self.shopSeenKey), let cheapest = cheapestShopNews else { return false }
+        return surprisePoints >= cheapest
+    }
+    func markShopSeen(defaults: UserDefaults = .standard) {
+        defaults.set(surprisePoints, forKey: Self.shopSeenKey)
+    }
     /// The charm waiting for the next chance evolution, if one was bought.
     var charm: DigimonAttribute? { state.shop?.charm }
     var canBuyCharm: Bool { charm == nil && surprisePoints >= ShopRules.charmCost }

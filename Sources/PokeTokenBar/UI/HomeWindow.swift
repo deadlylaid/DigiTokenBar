@@ -17,6 +17,8 @@ final class HomeWindowController: NSObject, NSWindowDelegate {
 
     private let content: () -> AnyView
     private(set) var window: NSWindow?
+    /// Called as the window closes (the shop's try-on comes off with it).
+    var onClose: () -> Void = {}
 
     init(content: @escaping () -> AnyView) {
         self.content = content
@@ -41,6 +43,7 @@ final class HomeWindowController: NSObject, NSWindowDelegate {
 
     /// Drop the SwiftUI tree on close, as the popover does: a hidden live tree keeps re-laying out.
     func windowWillClose(_ notification: Notification) {
+        onClose()
         window?.contentViewController = nil
         window = nil
     }

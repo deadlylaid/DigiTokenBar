@@ -164,13 +164,20 @@ extension EvolutionEngine {
 // MARK: Text
 
 extension DigimonText {
-    var shopTitle: String { ko ? "놀람 교환" : "Surprise shop" }
+    var shopTitle: String { ko ? "상점" : "Shop" }
+    var shopTab: String { ko ? "상점" : "Shop" }
+    /// The tab with a dot: something new can be bought since the shop was last open.
+    var shopTabNews: String { ko ? "상점 •" : "Shop •" }
+    var shopHelpTryOn: String {
+        ko ? "손님이 오면 놀람 점수가 쌓여요. 꾸미기를 누르면 위 장면에 먼저 입혀 보고, '사기'를 눌러야 사요. 뽑기는 없어요."
+           : "Visitors bring surprise points. Click a decoration to try it on in the scene above; it is bought only with 'Buy'. No draws."
+    }
     func shopPoints(_ points: Int) -> String { ko ? "놀람 \(points)점" : "\(points) surprise points" }
     var shopHelp: String {
         ko ? "손님이 오면 놀람 점수가 쌓여요. 점수로 고른 것을 그대로 받아요(뽑기 없음)."
            : "Visitors bring surprise points. Points buy exactly what you pick (no draws)."
     }
-    var shopOpenHelp: String { ko ? "놀람 점수 쓰기" : "Spend surprise points" }
+    var shopOpenHelp: String { ko ? "상점에서 놀람 점수 쓰기" : "Spend surprise points in the shop" }
     func price(_ points: Int) -> String { ko ? "\(points)점" : "\(points) pts" }
 
     // Charm

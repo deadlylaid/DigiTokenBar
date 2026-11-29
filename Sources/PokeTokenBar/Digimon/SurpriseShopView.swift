@@ -8,20 +8,27 @@ import SwiftUI
 struct SurpriseShopPanel: View {
     let digimon: DigimonStore
     let t: DigimonText
-    /// The decoration whose "Buy" line is showing.
+    /// Where a decoration is tried on before buying (the scene above the shop tab). nil: no try-on.
+    var hub: DigimonSceneHub?
+    /// In a box of its own (false in the shop tab, which is all shop).
+    var boxed = true
+    /// The decoration whose "Buy" line is showing (and which is being tried on).
     @State var pending: DigimonDecor?
 
     var body: some View {
         let points = digimon.surprisePoints
-        VStack(alignment: .leading, spacing: 8) {
+        let content = VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "exclamationmark.bubble.fill").font(.caption).foregroundStyle(.orange)
                 Text(t.shopTitle).font(.caption.weight(.semibold))
                 Spacer(minLength: 0)
                 Text(t.shopPoints(points)).font(.caption.weight(.semibold)).monospacedDigit()
             }
-            Text(t.shopHelp).font(.caption2).foregroundStyle(.secondary)
+            Text(hub == nil ? t.shopHelp : t.shopHelpTryOn).font(.caption2).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            decorSection(.backdrop, title: t.backdropTitle, note: t.backdropNote, points: points)
+            decorSection(.prop, title: t.propTitle, note: t.propNote, points: points)
+            Divider()
             charmRow(points)
             tradeRow(t.shopFragmentTitle, cost: DigimentalRules.exchangeCost) {
                 menu(t.shopPick, systemImage: "diamond", enabled: digimon.canExchangeSurprise,
@@ -40,13 +47,24 @@ struct SurpriseShopPanel: View {
                 }
                 .tint(Color.digimentalGold)
             }
-            Divider()
-            decorSection(.backdrop, title: t.backdropTitle, note: t.backdropNote, points: points)
-            decorSection(.prop, title: t.propTitle, note: t.propNote, points: points)
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.2)))
+        .onDisappear { hub?.setPreview(nil) }
+        return Group {
+            if boxed {
+                content
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.2)))
+            } else {
+                content
+            }
+        }
+    }
+
+    /// Shows the "Buy" line for a decoration and tries it on in the scene (nil: neither).
+    private func pick(_ item: DigimonDecor?) {
+        pending = item
+        hub?.setPreview(item)
     }
 
     private func charmRow(_ points: Int) -> some View {
@@ -112,12 +130,12 @@ struct SurpriseShopPanel: View {
             Spacer(minLength: 4)
             Button(t.decorBuyButton) {
                 digimon.buyDecor(item)
-                pending = nil
+                pick(nil)
             }
             .controlSize(.small)
             .keyboardShortcut(.defaultAction)
             .disabled(points < item.price)
-            Button(t.decorCancel) { pending = nil }
+            Button(t.decorCancel) { pick(nil) }
                 .controlSize(.small)
         }
         .padding(.top, 2)
@@ -125,7 +143,7 @@ struct SurpriseShopPanel: View {
 
     private func noneChip(_ slot: DigimonDecor.Slot, inUse: Bool) -> some View {
         Button {
-            pending = nil
+            pick(nil)
             digimon.useDecor(nil, in: slot)
         } label: {
             chipLabel(Text(t.decorNone(slot)), icon: nil, swatch: nil, trailing: nil, inUse: inUse, dim: false)
@@ -140,10 +158,10 @@ struct SurpriseShopPanel: View {
         let help = t.decorHelp(item, owned: owned, inUse: inUse, points: points)
         return Button {
             if owned {
-                pending = nil
+                pick(nil)
                 digimon.useDecor(item, in: item.slot)
             } else {
-                pending = pending == item ? nil : item
+                pick(pending == item ? nil : item)
             }
         } label: {
             chipLabel(Text(t.decorName(item)), icon: Self.icon(item), swatch: Self.swatch(item),

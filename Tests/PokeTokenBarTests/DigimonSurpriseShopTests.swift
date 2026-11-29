@@ -268,6 +268,66 @@ final class DigimonSurpriseShopStoreTests: XCTestCase {
     }
 }
 
+/// The shop tab (step 22): a decoration is tried on in the scenes without being saved, and the tab shows a
+/// dot only when the points grew enough for something new since the shop was last open.
+@MainActor
+final class DigimonShopTabTests: XCTestCase {
+    private var dir: URL!
+    private var defaults: UserDefaults!
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("shoptab-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defaults = UserDefaults(suiteName: "shoptab-\(UUID().uuidString)")
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    private func store(points: Int, shop: ShopBook? = nil) throws -> DigimonStore {
+        var seed = DigimonState.newEgg(lineID: "agumon")
+        var luck = LuckBook()
+        luck.surprise = points
+        seed.luck = luck
+        seed.shop = shop
+        let url = dir.appendingPathComponent("digimon-state-\(UUID().uuidString).json")
+        try JSONEncoder().encode(DigimonStore.Saved(digimon: seed)).write(to: url)
+        return DigimonStore(fileURL: url, clock: { Date() })
+    }
+
+    func testATriedOnDecorationShowsInTheScenesWithoutBeingSaved() throws {
+        let st = try store(points: 50, shop: ShopBook(owned: [.sunset], backdrop: .sunset))
+        let hub = DigimonSceneHub(digimon: st)
+        let saved = st.state
+        hub.setPreview(.night)
+        XCTAssertEqual(hub.sceneState()["backdrop"] as? String, "night", "tried on")
+        XCTAssertEqual(st.state, saved, "nothing saved, nothing spent")
+        hub.setPreview(.lantern)
+        XCTAssertEqual(hub.sceneState()["backdrop"] as? String, "sunset", "one at a time: the backdrop is back")
+        XCTAssertEqual(hub.sceneState()["prop"] as? String, "lantern")
+        hub.setPreview(nil)
+        XCTAssertEqual(hub.sceneState()["backdrop"] as? String, "sunset")
+        XCTAssertTrue(hub.sceneState()["prop"] is NSNull, "taken off")
+        XCTAssertEqual(st.surprisePoints, 50)
+    }
+
+    func testTheTabDotShowsOnlyForNewPointsThatBuySomething() throws {
+        let st = try store(points: 18)
+        XCTAssertEqual(st.cheapestShopNews, ShopRules.charmCost)
+        XCTAssertTrue(st.shopHasNews(defaults: defaults), "18 points buy a charm or a 15-point decoration")
+        st.markShopSeen(defaults: defaults)
+        XCTAssertFalse(st.shopHasNews(defaults: defaults), "seen")
+
+        let poor = try store(points: 8)
+        XCTAssertFalse(poor.shopHasNews(defaults: defaults), "8 points buy only a fragment, which is not news")
+
+        let rich = try store(points: 25, shop: ShopBook(charm: .virus, owned: Set(DigimonDecor.allCases)))
+        XCTAssertEqual(rich.cheapestShopNews, DigimentalRules.goldenTradeCost, "everything owned and a charm waiting: only a golden one")
+        XCTAssertFalse(rich.shopHasNews(defaults: defaults))
+    }
+}
+
 /// The decorations in the real scene script: each backdrop paints the popover's sky and makes a dark
 /// one a dark scene; the desktop pet has no backdrop; each prop stands on the ground in both scenes.
 @MainActor

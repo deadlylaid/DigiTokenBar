@@ -294,6 +294,16 @@ final class DigimonSceneHub {
         return scenes.compactMap(\.scene)
     }
 
+    /// A decoration tried on in the shop (step 22): shown in the scenes, not saved. nil when none.
+    private(set) var previewing: DigimonDecor?
+
+    /// Tries a decoration on in every scene (nil takes it off). Nothing is saved.
+    func setPreview(_ item: DigimonDecor?) {
+        guard item != previewing else { return }
+        previewing = item
+        refresh()
+    }
+
     /// What every scene is told about the current look (internal for tests).
     func sceneState() -> [String: Any] {
         let partner = digimon.state.partner
@@ -310,8 +320,10 @@ final class DigimonSceneHub {
         state["lineColor"] = digimon.engine.catalog.lines[partner.lineID]?.eggColorHex ?? NSNull()
         // Decorations from the surprise shop (step 19): the popover's backdrop, the prop on the ground.
         let shop = digimon.state.shop
-        state["backdrop"] = shop?.backdrop?.rawValue ?? NSNull()
-        state["prop"] = shop?.prop?.rawValue ?? NSNull()
+        let backdrop = previewing?.slot == .backdrop ? previewing : shop?.backdrop
+        let prop = previewing?.slot == .prop ? previewing : shop?.prop
+        state["backdrop"] = backdrop?.rawValue ?? NSNull()
+        state["prop"] = prop?.rawValue ?? NSNull()
         return state
     }
 
