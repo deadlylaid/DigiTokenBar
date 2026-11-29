@@ -416,6 +416,42 @@ final class DigimonSceneDecorTests: XCTestCase {
         }
     }
 
+    /// The shop's pictures (`DecorArt`) draw the scene's own pixels and colors: the props' rows and colors, and
+    /// each backdrop's sky and ground in either appearance (the page's CSS).
+    func testTheShopPicturesUseTheScenesPixelsAndColors() async throws {
+        try await scene(.popover) { scene in
+            let text = try await js(scene, "JSON.stringify({PLANT, PLANT_C, LANTERN, LANTERN_C, LANTERN_OFF, TENT, TENT_C})") as? String
+            let art = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(XCTUnwrap(text).utf8)) as? [String: Any])
+            func colors(_ swift: [Character: String]) -> [String: String] {
+                Dictionary(uniqueKeysWithValues: swift.map { (String($0.key), $0.value) })
+            }
+            XCTAssertEqual(art["PLANT"] as? [String], DecorArt.plant)
+            XCTAssertEqual(art["LANTERN"] as? [String], DecorArt.lantern)
+            XCTAssertEqual(art["TENT"] as? [String], DecorArt.tent)
+            XCTAssertEqual(art["PLANT_C"] as? [String: String], colors(DecorArt.plantColors))
+            XCTAssertEqual(art["LANTERN_C"] as? [String: String], colors(DecorArt.lanternLit))
+            XCTAssertEqual(art["LANTERN_OFF"] as? [String: String], colors(DecorArt.lanternOff))
+            XCTAssertEqual(art["TENT_C"] as? [String: String], colors(DecorArt.tentColors))
+        }
+        let page = DigimonSceneHTML.page
+        let rule = /data-bg=(\w+)\]\{--scene-top:(#\w+);--scene-bot:(#\w+);--ground:(#\w+)\}/
+        var light: [String: [String]] = [:], dark: [String: [String]] = [:]
+        let darkStart = try XCTUnwrap(page.range(of: "@media (prefers-color-scheme: dark){\nbody.popover")).lowerBound
+        for m in page.matches(of: rule) {
+            let colors = [String(m.output.2), String(m.output.3), String(m.output.4)], name = String(m.output.1)
+            if m.range.lowerBound < darkStart { light[name] = colors } else { dark[name] = colors }
+        }
+        for item in DigimonDecor.all(.backdrop) {
+            XCTAssertEqual(DecorArt.sky(item, dark: false), light[item.rawValue], "\(item) light")
+            XCTAssertEqual(DecorArt.sky(item, dark: true), dark[item.rawValue] ?? light[item.rawValue], "\(item) dark")
+        }
+        let plain = /:root\{--scene-top:(#\w+);--scene-bot:(#\w+);--ground:(#\w+)\}/
+        let roots = page.matches(of: plain).map { [String($0.output.1), String($0.output.2), String($0.output.3)] }
+        XCTAssertEqual(roots.count, 2)
+        XCTAssertEqual(DecorArt.sky(nil, dark: false), roots.first)
+        XCTAssertEqual(DecorArt.sky(nil, dark: true), roots.last)
+    }
+
     func testEachPropStandsOnTheGroundInBothScenes() async throws {
         for mode in [DigimonScene.Mode.popover, .desk] {
             try await scene(mode) { scene in

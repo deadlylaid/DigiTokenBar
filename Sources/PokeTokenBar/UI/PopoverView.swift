@@ -153,7 +153,7 @@ struct PopoverView: View {
                 }
                 if nav.tab == .shop {
                     ScrollView {
-                        SurpriseShopPanel(digimon: digimon, t: t, hub: digimonHub, boxed: false)
+                        SurpriseShopPanel(digimon: digimon, t: t, hub: digimonHub)
                             .reservesScrollerLane()
                     }
                     .frame(height: 400)

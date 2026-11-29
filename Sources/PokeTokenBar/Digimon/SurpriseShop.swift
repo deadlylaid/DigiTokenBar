@@ -166,6 +166,45 @@ extension EvolutionEngine {
 extension DigimonText {
     var shopTitle: String { ko ? "상점" : "Shop" }
     var shopTab: String { ko ? "상점" : "Shop" }
+    var walletTitle: String { ko ? "놀람 점수" : "Surprise points" }
+    func walletPoints(_ points: Int) -> String { ko ? "\(points)점" : "\(points)" }
+    var itemsTitle: String { ko ? "아이템" : "Items" }
+    func priceLabel(_ points: Int) -> String { ko ? "가격 \(points)점" : "Price \(points) pts" }
+    var charmDetail: String {
+        ko ? "다음 진화 한 번, 고른 속성 쪽으로 운이 더 기울어요. 카드가 열지 않은 길은 그래도 못 가요."
+           : "For the next evolution, luck leans further toward the attribute you pick. Closed routes stay closed."
+    }
+    var fragmentDetail: String {
+        ko ? "원하는 디지멘탈 조각 하나. 같은 조각 3개가 모이면 디지멘탈이 돼요."
+           : "A Digimental fragment of your choice. Three of a kind make a Digimental."
+    }
+    var goldenDetail: String {
+        ko ? "기적이나 운명의 디지멘탈 하나. 성장기에서 바로 높은 아머체로 진화할 수 있어요."
+           : "The Digimental of Miracles or of Fate. A Child can armor-evolve straight into a high form."
+    }
+    func decorReset(_ slot: DigimonDecor.Slot) -> String {
+        slot == .backdrop ? (ko ? "기본으로" : "Default") : (ko ? "치우기" : "Remove")
+    }
+    func decorResetHelp(_ slot: DigimonDecor.Slot) -> String {
+        slot == .backdrop ? (ko ? "기본 하늘로 되돌려요 (산 배경은 그대로 가져요)" : "Back to the plain sky (bought backdrops stay yours)")
+                          : (ko ? "소품을 치워요 (산 소품은 그대로 가져요)" : "Take the prop away (bought props stay yours)")
+    }
+    var decorStatusInUse: String { ko ? "쓰는 중" : "In use" }
+    var decorStatusOwned: String { ko ? "가짐" : "Owned" }
+    var decorStatusTrying: String { ko ? "입어 보는 중" : "Trying on" }
+    /// One line on what the decoration looks like.
+    func decorBlurb(_ item: DigimonDecor) -> String {
+        switch item {
+        case .sunset: return ko ? "해가 지는 하늘과 흐르는 구름" : "A setting sun and drifting clouds"
+        case .night: return ko ? "별이 반짝이는 밤과 초승달" : "A twinkling night sky with a crescent moon"
+        case .beach: return ko ? "물결이 밀려오는 바다와 모래" : "Waves rolling onto the sand"
+        case .digital: return ko ? "격자와 데이터가 흐르는 디지털 월드" : "The Digital World's grid and rising data"
+        case .plant: return ko ? "작은 화분" : "A small potted plant"
+        case .flag: return ko ? "키우는 줄기의 알 색으로 나부끼는 깃발" : "A flag in your line's egg color"
+        case .lantern: return ko ? "어두워지면 켜지는 등불" : "A lantern that lights up in the dark"
+        case .tent: return ko ? "작은 캠핑 텐트" : "A little camping tent"
+        }
+    }
     /// The tab with a dot: something new can be bought since the shop was last open.
     var shopTabNews: String { ko ? "상점 •" : "Shop •" }
     var shopHelpTryOn: String {
