@@ -90,11 +90,16 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   three hits. It looks sick while a usage limit is full and sleepy late at night. Now and then it
   washes up, cooks and eats, climbs a little wall, naps with a nose bubble, kicks a ball around, or
   types on a tiny laptop while your coding agent works. Each move has its own shape (a punch, a kick, a
-  charge, a sword cut, a thrust, a flame breath, rapid fire, a bomb, an arrow and more) and colors, and
-  twenty famous Ultimates' moves have effects of their own, from the charge to the hit.
+  charge, a sword cut, a thrust, a flame breath, rapid fire, a bomb, an arrow and more) and colors; some
+  strike in a quick combo or a cross. Forty famous moves (twenty Ultimates', twenty Adults' and Perfects')
+  have effects of their own, from the charge to the hit, and the one hit reacts to the element: it
+  burns, freezes, crackles, gets drenched and more.
 - **Dex:** every line by stage. Digimon you have raised are shown; the rest are silhouettes, with
   hints for hidden forms, Digimentals and the Jogress partners of merge-only forms. Search by name,
-  filter and sort across all lines.
+  filter and sort across all lines. Pick a Digimon you have met to see its move on a training target.
+- **Feed and play:** give it a piece of meat or throw it a ball with the two buttons on the popover's
+  scene, or right-click the desktop pet. It eats or chases and kicks the ball, then shows hearts. Just for
+  fun: no experience, and after three of either in ten minutes it says it is full or tired.
 - **Desktop pet and menu bar:** the Digimon on your desktop (Settings → Desktop pet) and in the
   menu bar, with its growth %. Rub it with the pointer for hearts, double-click to make it jump, and
   pick a small, medium or large size. Settings → Digimon → Stay in place keeps it in the middle instead
