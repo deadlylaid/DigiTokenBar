@@ -1622,5 +1622,10 @@ read_when:
 - **가드(기계):** `scripts/ensure-ci.sh` 가 푸시한 커밋의 CI 실행을 1분까지 기다려 보고, 없으면 손으로 시작한다.
   `release.sh` 가 main 푸시 직후 부른다. `scripts/tests/test_ensure_ci.py` — 배포 스크립트가 푸시 직후 부르는지,
   실행이 없으면 시작하고 있으면 두는지(가짜 `gh`). 손으로 시작하는 줄을 빼면 실패한다.
+- **숨어 있던 실패:** CI 가 다시 돌자 테스트가 컴파일되지 않았다. 로컬과 같은 Swift 6.4.2 지만 CI 의 SDK(XCTest)와 기계가
+  달랐다. ① `HomeWindowTests`(11-23)의 `setUp()`/`tearDown()` 이 메인 액터 변수를 건드렸다 — 새 SDK 에서는 이 둘이 메인
+  액터지만 CI 의 SDK 에서는 아니다 → async 판으로 바꿨다(어느 SDK 에서든 메인 액터). ② `ModelPricingTests`(11-28)의 긴
+  실수 덧셈 식이 느린 CI 기계에서 타입 검사 시간 제한을 넘었다 → 타입을 적은 부분합으로 나눴다. CI 가 돌았으면 그날 잡혔다.
 - **규율:** main 에 올린 뒤에는 `scripts/ensure-ci.sh` 로 CI 실행을 확인한다(CLAUDE.md). main 은 작업 브랜치와 따로 올린다.
+  XCTest 의 `setUp`/`tearDown` 에서 `@MainActor` 클래스의 상태를 건드리면 async 판을 쓴다. 긴 실수 리터럴 식은 나눈다.
   CI 는 같은 ref 의 새 실행이 이전 실행을 취소한다 — 실행 중에 main 을 또 올리면 앞 실행 결과는 남지 않는다.

@@ -159,11 +159,15 @@ final class ModelPricingTests: XCTestCase {
     func testHaiku55PaysFiveTimesOverOneHundredThousandPromptTokens() throws {
         let at = try XCTUnwrap(ModelPricing.estimatedCost(model: "claude-haiku-5-5", input: 40_000, output: 1_000_000,
                                                           cacheWrite: 10_000, cacheRead: 50_000))
-        XCTAssertEqual(at, 40_000 * 0.1e-6 + 10_000 * 0.125e-6 + 50_000 * 0.01e-6 + 1_000_000 * 0.5e-6, accuracy: 1e-12,
-                       "exactly 100,000 prompt tokens is still the standard price")
+        // Sums of typed parts: one long literal sum took CI's slower machine past the type-check time limit.
+        let standard: Double = 40_000 * 0.1e-6 + 10_000 * 0.125e-6
+        let standardRest: Double = 50_000 * 0.01e-6 + 1_000_000 * 0.5e-6
+        XCTAssertEqual(at, standard + standardRest, accuracy: 1e-12, "exactly 100,000 prompt tokens is still the standard price")
         let over = try XCTUnwrap(ModelPricing.estimatedCost(model: "claude-haiku-5-5", input: 40_001, output: 1_000_000,
                                                             cacheWrite: 10_000, cacheRead: 50_000))
-        XCTAssertEqual(over, 40_001 * 0.5e-6 + 10_000 * 0.625e-6 + 50_000 * 0.05e-6 + 1_000_000 * 2.5e-6, accuracy: 1e-12)
+        let long: Double = 40_001 * 0.5e-6 + 10_000 * 0.625e-6
+        let longRest: Double = 50_000 * 0.05e-6 + 1_000_000 * 2.5e-6
+        XCTAssertEqual(over, long + longRest, accuracy: 1e-12)
         XCTAssertEqual(ModelPricing.longContextMultipliers("claude-haiku-5-5", prompt: 100_001).input, 5)
         XCTAssertEqual(ModelPricing.longContextMultipliers("claude-opus-5-5", prompt: 900_000).input, 1,
                        "other current Claude models keep standard pricing across the 1M window")
