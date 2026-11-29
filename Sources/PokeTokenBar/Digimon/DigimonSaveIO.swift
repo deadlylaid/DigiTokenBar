@@ -100,6 +100,8 @@ enum DigimonSaveIO {
             bag.goldenToday = clamp(bag.goldenToday, max: DigimentalRules.goldenPerDay)
             state.digimentals = bag
         }
+        // A decoration in use must be one the save owns (unknown values were dropped when decoding).
+        state.shop = state.shop?.sanitized()
         if let pending = state.pendingChoice {
             let known = pending.candidates.filter { catalog.species($0) != nil && line.members.contains($0) }
             state.pendingChoice = known.isEmpty ? nil : PendingChoice(candidates: known, offeredAt: pending.offeredAt)

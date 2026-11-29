@@ -22,6 +22,14 @@ enum DigimonSceneHTML {
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:transparent;-webkit-user-select:none;user-select:none;cursor:default}
 body.popover{background:linear-gradient(to bottom,var(--scene-top),var(--scene-bot) 80%,var(--ground) 80%,var(--ground))}
+body.popover[data-bg=sunset]{--scene-top:#ff9f6e;--scene-bot:#ffd9a8;--ground:#d9b48a}
+body.popover[data-bg=beach]{--scene-top:#8fd0ff;--scene-bot:#e4f5ff;--ground:#efdcab}
+body.popover[data-bg=night]{--scene-top:#0b1230;--scene-bot:#1f2b57;--ground:#262b3d}
+body.popover[data-bg=digital]{--scene-top:#03130b;--scene-bot:#0a2a1a;--ground:#0d2317}
+@media (prefers-color-scheme: dark){
+body.popover[data-bg=sunset]{--scene-top:#2e2346;--scene-bot:#7a4360;--ground:#3a2c35}
+body.popover[data-bg=beach]{--scene-top:#101c36;--scene-bot:#1f3a5a;--ground:#3b3527}
+}
 canvas{position:fixed;inset:0;display:block}
 </style>
 </head>
@@ -42,7 +50,9 @@ function segmentHit(x0, y0, x1, y1, cx, cy, r) {
   return Math.hypot(cx - qx, cy - qy) < r ? {x: qx, y: qy} : null;
 }
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => mq.matches;
+// Night and Digital World backdrops (step 19) are dark in either appearance; the desk pet has no backdrop.
+const DARK_BACKDROPS = ['night', 'digital'];
+const isDark = () => mq.matches || (VIEW === 'popover' && DARK_BACKDROPS.includes(S.backdrop));
 const assets = {};
 const waiting = {};
 let battleSeq = 0;   // the latest battle command (see 'battle' below)
@@ -113,6 +123,139 @@ function linePal(line) {
   const mid = lum < .3 ? mix(rgb, 255, .35) : rgb;
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
   return (firePals[S.lineColor] = [hex(mix(mid, 255, .78)), hex(mid), hex(mix(mid, 0, .38))]);
+}
+// Decorations from the surprise shop (step 19), drawn in code like the activity props.
+// Backdrops: extras over the CSS sky of the popover (the horizon is the CSS ground line, 80%).
+const hash01 = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function pixelDisc(c, cx, cy, r, color, keep) {
+  c.fillStyle = color;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy <= r * r + r * .6 && (!keep || keep(cx + dx, cy + dy, dx, dy))) c.fillRect(cx + dx, cy + dy, 1, 1);
+  }
+}
+function drawCloud(c, x, y, color) {
+  c.fillStyle = color;
+  c.fillRect(x + 3, y, 6, 1); c.fillRect(x + 1, y + 1, 11, 1); c.fillRect(x, y + 2, 15, 2); c.fillRect(x + 2, y + 4, 10, 1);
+}
+function drawBackdrop(c, bg, W, H, dark, now) {
+  const hz = Math.round(H * .8);
+  if (bg === 'night' || ((bg === 'sunset' || bg === 'beach') && dark)) {
+    // Stars that twinkle each on its own beat (more of them on a real night).
+    const n = bg === 'night' ? 30 : 12;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(hash01(i) * W), y = Math.floor(hash01(i + 50) * (hz - 10)) + 1;
+      const on = Math.sin(now / 650 + i * 1.7) > .55;
+      c.fillStyle = on ? '#fffbe0' : 'rgba(255,251,224,.45)'; c.fillRect(x, y, 1, 1);
+      if (on && i % 5 === 0) { c.fillStyle = 'rgba(255,251,224,.45)'; c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 1, y, 1, 1); c.fillRect(x, y - 1, 1, 1); c.fillRect(x, y + 1, 1, 1); }
+    }
+  }
+  if (bg === 'night') {
+    // A crescent moon: a disc with a second one taken out of it.
+    const mx = Math.round(W * .82), my = 11;
+    pixelDisc(c, mx, my, 6, '#f4efc8', (x, y, dx, dy) => (dx + 3) * (dx + 3) + (dy - 1) * (dy - 1) > 26);
+  }
+  if (bg === 'sunset') {
+    // The sun half under the horizon, its lower rows in stripes, and two slow clouds.
+    const sx = Math.round(W * .3), r = 10, sy = hz + (dark ? 4 : 1);   // left of the pet's home, which hid it
+    pixelDisc(c, sx, sy, r, dark ? '#ff7a5a' : '#ffd36b', (x, y, dx, dy) => y < hz && !(dy > -4 && (y % 2 === 0)));
+    pixelDisc(c, sx, sy, r - 4, dark ? '#ffb08a' : '#fff0b0', (x, y) => y < hz - 3);
+    const drift = (now / 900) % (W + 40);
+    drawCloud(c, Math.round(W - drift), 12, dark ? 'rgba(255,190,200,.35)' : 'rgba(255,244,232,.85)');
+    drawCloud(c, Math.round((W * .45 + W - drift * .6) % (W + 40) - 20), 24, dark ? 'rgba(255,190,200,.25)' : 'rgba(255,236,220,.7)');
+  }
+  if (bg === 'beach') {
+    // The sea just over the sand with waves running in, a sun (or moon) and a cloud.
+    c.fillStyle = dark ? '#1d4a72' : '#4aa8e0'; c.fillRect(0, hz - 6, W, 6);
+    c.fillStyle = dark ? '#2c6390' : '#7cc4ee'; c.fillRect(0, hz - 6, W, 1);
+    c.fillStyle = dark ? 'rgba(220,236,255,.55)' : '#ffffff';
+    const off = Math.floor(now / 220);
+    for (let x = 0; x < W; x++) { if ((x + off) % 14 < 3) c.fillRect(x, hz - 1, 1, 1); if ((x - off + 7) % 19 < 2) c.fillRect(x, hz - 4, 1, 1); }
+    pixelDisc(c, Math.round(W * .86), 11, 5, dark ? '#f4efc8' : '#fff3a8');
+    drawCloud(c, Math.round(W - (now / 1100) % (W + 40)), 16, dark ? 'rgba(200,215,240,.25)' : 'rgba(255,255,255,.9)');
+  }
+  if (bg === 'digital') {
+    // A grid in the sky, bits rising, and the floor's lines running toward the middle of the horizon.
+    c.fillStyle = 'rgba(60,255,140,.09)';
+    for (let x = 4; x < W; x += 12) c.fillRect(x, 0, 1, hz);
+    for (let y = 6; y < hz; y += 10) c.fillRect(0, y, W, 1);
+    for (let i = 0; i < 14; i++) {
+      const x = Math.floor(hash01(i + 9) * W), y = hz - 2 - ((now / 60 + i * 23) % (hz - 2));
+      c.fillStyle = i % 3 ? 'rgba(124,255,176,.55)' : 'rgba(124,220,255,.55)'; c.fillRect(x, Math.round(y), 1, i % 4 ? 1 : 2);
+    }
+    c.fillStyle = 'rgba(60,255,140,.28)'; c.fillRect(0, hz, W, 1);
+    c.strokeStyle = 'rgba(60,255,140,.18)'; c.lineWidth = .6;
+    for (let k = -8; k <= 8; k++) { c.beginPath(); c.moveTo(W / 2 + k * 6, hz); c.lineTo(W / 2 + k * 26, H); c.stroke(); }
+    c.fillStyle = 'rgba(60,255,140,.15)';
+    for (let y = hz + 3, step = 2; y < H; y += step, step++) c.fillRect(0, y, W, 1);
+  }
+}
+// Props stand on the ground, behind the pet. Rows of letters, like the activity props.
+const PLANT = ['..l...l..', '.lLl.lLl.', '.lLLlLLl.', '..lLLLl..', '...lLl...', '....s....', '....s....',
+               '.ppppppp.', '.pPPPPPp.', '..pPPPp..', '..pPPPp..', '...ppp...'];
+const PLANT_C = {l: '#3f8f3a', L: '#6cc45a', s: '#4f7a32', p: '#8a4a2a', P: '#c56b3c'};
+const LANTERN = ['.kkk.', 'kgGgk', 'kGwGk', 'kgGgk', '.kkk.'];
+const LANTERN_C = {k: '#3b3f4a', g: '#e0a52a', G: '#ffd76a', w: '#fff6d0'};
+const LANTERN_OFF = {k: '#3b3f4a', g: '#a89a78', G: '#cfc39e', w: '#e8dfc4'};
+const TENT = (() => {
+  // A triangle with an outline and a dark door, worked out rather than typed.
+  const h = 11, w = h * 2 - 1, mid = h - 1, rows = [];
+  for (let r = 0; r < h; r++) {
+    let row = '';
+    for (let k = 0; k < w; k++) {
+      const d = Math.abs(k - mid);
+      row += d > r ? '.' : d === r || r === h - 1 ? 't' : (r >= 4 && d <= (r - 4) * .7) ? 'd' : (k < mid ? 'T' : 'U');
+    }
+    rows.push(row);
+  }
+  return rows;
+})();
+const TENT_C = {t: '#8a3a26', T: '#e8743e', U: '#cf5f30', d: '#3a2018'};
+const PROPS = {plant: PLANT, flag: true, lantern: LANTERN, tent: TENT};
+// Props are drawn at twice the scene's pixel: at one they looked like toys beside an Adult.
+const PROP_P = 2;
+function drawProp(c, kind, x0, gy0, dark, desk, now) {
+  c.save(); c.translate(x0, gy0); c.scale(PROP_P, PROP_P);
+  const x = 0, gy = 0;
+  const bits = (rows, col, x0, y0) => rows.forEach((row, r) => [...row].forEach((v, k) => {
+    if (v !== '.' && col[v]) { c.fillStyle = col[v]; c.fillRect(x0 + k, y0 + r, 1, 1); }
+  }));
+  const shadow = (cx, w) => {
+    c.fillStyle = desk ? 'rgba(0,0,0,.2)' : (dark ? 'rgba(0,0,0,.3)' : 'rgba(60,50,30,.12)');
+    c.beginPath(); c.ellipse(cx, gy + .5, w / 2, desk ? 1.6 : 2, 0, 0, TAU); c.fill();
+  };
+  if (kind === 'plant') { shadow(x + 4.5, 9); bits(PLANT, PLANT_C, x, gy - PLANT.length); }
+  if (kind === 'tent') { shadow(x + 10.5, 22); bits(TENT, TENT_C, x, gy - TENT.length); }
+  if (kind === 'flag') {
+    // The line's egg color, waving.
+    const hex = /^[0-9a-fA-F]{6}$/.test(S.lineColor || '') ? '#' + S.lineColor : '#e0533a';
+    shadow(x + 1, 5);
+    c.fillStyle = '#8a8f99'; c.fillRect(x - 1, gy - 1, 4, 1);
+    c.fillStyle = '#5b4a3a'; c.fillRect(x, gy - 17, 1, 16);
+    c.fillStyle = '#ffd84a'; c.fillRect(x, gy - 18, 1, 1);
+    for (let k = 0; k < 8; k++) {
+      const off = Math.sin(now / 260 - k * .9) > .3 ? 1 : 0;
+      for (let r = 0; r < 5; r++) {
+        // A darker edge, so a pale egg color still reads as a flag.
+        const px = x + 1 + k, py = gy - 17 + r + off;
+        c.fillStyle = hex; c.fillRect(px, py, 1, 1);
+        if (r === 0 || r === 4 || k === 7) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(px, py, 1, 1); }
+      }
+    }
+  }
+  if (kind === 'lantern') {
+    // Lit on a dark popover scene; on the desktop (no sky of its own) from 6 pm to 6 am, whatever the appearance.
+    const hour = new Date().getHours(), lit = desk ? (hour >= 18 || hour < 6) : dark;
+    shadow(x + 1, 6);
+    c.fillStyle = '#4a4036'; c.fillRect(x, gy - 15, 1, 15); c.fillRect(x, gy - 15, 4, 1); c.fillRect(x + 3, gy - 14, 1, 1);
+    if (lit) {
+      const flick = .32 + Math.sin(now / 170) * .04 + Math.sin(now / 53) * .02;
+      const g = c.createRadialGradient(x + 3.5, gy - 10.5, 0, x + 3.5, gy - 10.5, 14);
+      g.addColorStop(0, `rgba(255,214,110,${flick})`); g.addColorStop(1, 'rgba(255,214,110,0)');
+      c.fillStyle = g; c.fillRect(x - 11, gy - 25, 29, 29);
+    }
+    bits(LANTERN, lit ? LANTERN_C : LANTERN_OFF, x + 1, gy - 13);
+  }
+  c.restore();
 }
 const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
 // Desktop pet left without a touch (stroke, click, drag) this long gets bored now and then.
@@ -769,6 +912,7 @@ class Pet {
   // ---- idle activities (issue #5): wash, cook, climb, nap, ball, code ----
   // Prop pixel size (whole pixels): 1 for a baby, 2 from Child up, where single pixels read as crumbs.
   actP() { return S.stage <= 2 ? 1 : 2; }
+  propX() { return Math.round(this.worldW * (this.desk ? .12 : .08)); }
   // Where a prop `w` wide stands in front of the pet, `gap` away; it turns around when that side has no room.
   actSpot(w, gap = 2) {
     const b = this.bb(), W = this.worldW;
@@ -1340,12 +1484,14 @@ class Pet {
     const c = this.ctx, s = this.scale * DPR, W = this.worldW, H = this.worldH, dark = isDark(), desk = this.desk;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     c.setTransform(s, 0, 0, s, 0, 0); c.imageSmoothingEnabled = false;
+    if (!desk && S.backdrop) drawBackdrop(c, S.backdrop, W, H, dark, performance.now());
     if (this.shake > 0) c.translate(Math.round(rand(-1, 1)), Math.round(rand(-1, 1)));   // a quake shakes the scene
     const evolving = this.state === 'evolve' && !this.d.swapped;
     let A = assets[this.key], img = A.img;
     if (evolving) { A = assets[this.d.show ? this.d.to : this.d.from] || A; img = A.sil[(dark && !desk) ? 1 : 0]; }
     const bb = A.bb, gy = this.ground(), cx = this.x + (bb.l + bb.r) / 2 + this.lean, hgt = bb.b - bb.t;
     if (this.stars.length) this.drawStars(c, dark);
+    if (S.prop && PROPS[S.prop]) drawProp(c, S.prop, this.propX(), gy, dark, desk, performance.now());
 
     const sw = (bb.r - bb.l) * .78 * (1 - Math.min(this.y, 16) / 16 * .5);
     c.fillStyle = desk ? 'rgba(0,0,0,.22)' : (dark ? 'rgba(0,0,0,.35)' : 'rgba(60,50,30,.13)');
@@ -1798,6 +1944,7 @@ window.app = {
   sprite(key, uri) { addSprite(key, uri).then(startPet); },
   apply(s) {
     S = Object.assign({}, S, s);
+    if (VIEW === 'popover') { if (S.backdrop) document.body.dataset.bg = S.backdrop; else delete document.body.dataset.bg; }
     if (!pet) { startPet(); return; }
     if (pet.state !== 'evolve') pet.setNow(S.key);
     if (S.sleeping) pet.sleep(); else pet.wake();

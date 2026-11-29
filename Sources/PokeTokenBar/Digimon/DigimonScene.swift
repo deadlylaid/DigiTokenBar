@@ -197,7 +197,7 @@ final class DigimonSceneHub {
                     hub.broadcast(["type": "jump"])
                     target = nil
                 case .fragmentFound: target = nil   // the scene already showed the golden bug or the gift
-                case .choiceOffered, .jogressOffered, .armorOffered: target = nil
+                case .choiceOffered, .jogressOffered, .armorOffered, .charmUsed: target = nil
                 case .armorEvolved(_, let to, let digimental):
                     target = to   // the usual evolution, into the Armor; a golden one with a golden sparkle
                     golden = digimental.isGolden
@@ -294,7 +294,8 @@ final class DigimonSceneHub {
         return scenes.compactMap(\.scene)
     }
 
-    private func sceneState() -> [String: Any] {
+    /// What every scene is told about the current look (internal for tests).
+    func sceneState() -> [String: Any] {
         let partner = digimon.state.partner
         var state: [String: Any] = ["key": currentKey, "line": partner.lineID, "stage": partner.level.order,
                                     "sleeping": sleeping, "lang": language == .ko ? "ko" : "en"]
@@ -307,6 +308,10 @@ final class DigimonSceneHub {
         state["goldenText"] = DigimonText(language).goldenCallout
         // The line's egg color, for the fire of lines without their own colors.
         state["lineColor"] = digimon.engine.catalog.lines[partner.lineID]?.eggColorHex ?? NSNull()
+        // Decorations from the surprise shop (step 19): the popover's backdrop, the prop on the ground.
+        let shop = digimon.state.shop
+        state["backdrop"] = shop?.backdrop?.rawValue ?? NSNull()
+        state["prop"] = shop?.prop?.rawValue ?? NSNull()
         return state
     }
 

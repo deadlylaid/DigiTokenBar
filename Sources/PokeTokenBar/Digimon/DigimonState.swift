@@ -119,6 +119,9 @@ struct DigimonState: Codable, Sendable, Equatable {
     /// A full stage that could armor-evolve with a Digimental the user owns, waiting for the user
     /// (`EvolutionEngine.useDigimental`). nil when none. Optional for the same reason.
     var armorWait: JogressWait?
+    /// What the surprise shop sold: a charm waiting for the next chance evolution and the
+    /// decorations (`ShopBook`, step 19). Optional for the same reason.
+    var shop: ShopBook?
 
     static func newEgg(lineID: String) -> DigimonState {
         DigimonState(partner: DigimonPartner(lineID: lineID, speciesKey: nil, level: .digitama))
@@ -170,4 +173,7 @@ enum DigimonEvent: Equatable, Sendable {
     case armorOffered(options: [String])
     /// Armor-evolved, using up one Digimental.
     case armorEvolved(from: String, to: String, digimental: Digimental)
+    /// The evolution charm made a difference to a chance evolution and was used up (step 19). It
+    /// comes right before that `.evolved`.
+    case charmUsed(DigimonAttribute)
 }

@@ -491,11 +491,13 @@ struct EvolutionEngine: Sendable {
     static let sameAttributeBonus = 0.5
     static let canonBonus = 0.15
 
-    /// How strongly a candidate pulls in the draw.
+    /// How strongly a candidate pulls in the draw. An evolution charm (step 19) adds
+    /// `ShopRules.charmBonus` to the candidates of its attribute.
     func drawWeight(_ key: String, for state: DigimonState) -> Double {
         guard let target = catalog.species(key) else { return Self.drawBase }
         var weight = Self.drawBase + pull(target.attribute, signals: state.partner.stageSignals,
                                           baseline: state.lifetimeSignals)
+        if let charm = state.shop?.charm, charm == target.attribute { weight += ShopRules.charmBonus }
         if let current = state.partner.speciesKey {
             if catalog.species(current)?.attribute == target.attribute { weight += Self.sameAttributeBonus }
             if let line = catalog.lines[state.partner.lineID],
@@ -514,7 +516,7 @@ struct EvolutionEngine: Sendable {
     func drawEvolution(from options: [String], for state: DigimonState) -> String {
         guard let first = options.first else { return "" }
         if let hidden = options.first(where: { rules.hidden[$0] != nil }) { return hidden }
-        guard options.count > 1, let started = state.partner.stageStartedAt,
+        guard isDrawn(options, for: state), let started = state.partner.stageStartedAt,
               let current = state.partner.speciesKey else { return first }
         let weights = options.map { drawWeight($0, for: state) }
         let total = weights.reduce(0, +)
@@ -577,7 +579,13 @@ struct EvolutionEngine: Sendable {
             } else if state.partner.level == .ultimate || options.isEmpty {
                 events += graduate(&state, at: date)
             } else if !growth.userPicksEvolution {
-                events += evolve(&state, to: drawEvolution(from: open, for: state), at: date)
+                let drawn = drawEvolution(from: open, for: state)
+                // The charm is used up only by a draw it made a difference to (step 19).
+                if let charm = state.shop?.charm, charmApplies(charm, to: open, for: state) {
+                    state.shop?.charm = nil
+                    events.append(.charmUsed(charm))
+                }
+                events += evolve(&state, to: drawn, at: date)
             } else if options.count == 1 {
                 events += evolve(&state, to: options[0], at: date)
             } else {

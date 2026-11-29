@@ -655,6 +655,11 @@ struct DigimonStatusView: View {
             Text(t.tendencyReasons(digimon.state.partner.stageSignals))
                 .font(.caption2).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let charm = digimon.charm {
+                Label(t.charmWaiting(charm), systemImage: "seal.fill")
+                    .font(.caption2.weight(.semibold)).foregroundStyle(Self.color(charm))
+                    .help(t.charmHelp)
+            }
             if let card = digimon.stagePerformance {
                 Text(t.cardProgress(hoursPerDay: card.hoursPerDay, trophies: card.trophyCount,
                                     battles: card.battleCount, winPercent: card.winPercent))

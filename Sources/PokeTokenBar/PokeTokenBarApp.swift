@@ -352,7 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             case .armorEvolved(let from, let to, let kind):
                 DigimonNotifier.post(kind.isGolden ? t.goldenArmorEvolvedTitle : t.armorEvolvedTitle,
                                      t.armorEvolvedBody(kind, from: name(from), to: name(to)))
-            case .newEgg, .stampCardFull, .fragmentFound:
+            case .newEgg, .stampCardFull, .fragmentFound, .charmUsed:
                 break
             }
         }

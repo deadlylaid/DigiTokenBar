@@ -291,6 +291,42 @@ final class DigimonStore {
         return !events.isEmpty
     }
 
+    // MARK: Surprise shop (step 19)
+
+    var shop: ShopBook { state.shop ?? ShopBook() }
+    /// The charm waiting for the next chance evolution, if one was bought.
+    var charm: DigimonAttribute? { state.shop?.charm }
+    var canBuyCharm: Bool { charm == nil && surprisePoints >= ShopRules.charmCost }
+
+    /// Ten surprise points for a charm of `attribute`. False with fewer points or while one waits.
+    @discardableResult
+    func buyCharm(_ attribute: DigimonAttribute) -> Bool {
+        var next = saved
+        guard engine.buyCharm(&next.digimon, attribute) else { return false }
+        AppLog.write("digimon charm bought \(attribute.rawValue)")
+        commit(next, [])
+        return true
+    }
+
+    /// Buys a decoration and puts it in use; the scenes show it at once. False with fewer points.
+    @discardableResult
+    func buyDecor(_ item: DigimonDecor) -> Bool {
+        var next = saved
+        guard engine.buyDecor(&next.digimon, item) else { return false }
+        AppLog.write("digimon decor bought \(item.rawValue)")
+        commit(next, [])
+        onLookChanged()
+        return true
+    }
+
+    /// Puts an owned decoration in use, or clears the slot with nil (free).
+    func useDecor(_ item: DigimonDecor?, in slot: DigimonDecor.Slot) {
+        var next = saved
+        guard engine.useDecor(&next.digimon, item, in: slot), next != saved else { return }
+        commit(next, [])
+        onLookChanged()
+    }
+
     /// The user's battle code for today and this stage (saved, so it stays the same when copied again).
     func myBattleCode() -> String? {
         var next = saved
