@@ -184,23 +184,52 @@ final class DigimonStoreTests: XCTestCase {
     }
 
     func testNewTokensAfterInstallGrowTheEgg() {
-        let store = makeStore()
+        assertInstallBaselineGrowsTheEgg(makeStore())
+    }
+
+    /// The same with a visitor that leaves a fragment on the first refresh (step 13): luck, not growth.
+    /// The test above filtered only `.visited` and failed now and then (a random player, 10% gifts).
+    func testAVisitorsGiftOnTheFirstRefreshIsNotGrowth() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let engine = EvolutionEngine(calendar: calendar)
+        let player = try XCTUnwrap((0..<3_000).map { "gift-\($0)" }.first { id in
+            var s = DigimonState.newEgg(lineID: "agumon")
+            s.playerID = id
+            return engine.updateLuck(&s, at: now).contains {
+                if case .fragmentFound(_, from: .visitor) = $0 { return true } else { return false }
+            }
+        }, "a player whose first refresh brings a gift")
+        var seed = DigimonState.newEgg(lineID: "agumon")
+        seed.playerID = player
+        try JSONEncoder().encode(DigimonStore.Saved(digimon: seed)).write(to: dir.appendingPathComponent("digimon-state.json"))
+        assertInstallBaselineGrowsTheEgg(makeStore())
+    }
+
+    private func assertInstallBaselineGrowsTheEgg(_ store: DigimonStore, file: StaticString = #filePath, line: UInt = #line) {
         var activity: [([DigimonEvent], Int)] = []
-        // Growth only: a visitor of the day may arrive on the first refresh (step 12), which is not usage.
+        // Growth only: the day's luck (a visitor, its gift, the stamp card) may come on the first refresh
+        // (steps 12, 13), which is not usage. Kept to growth so a new kind of luck cannot slip in.
         store.onActivity = { events, fed in
-            let growth = events.filter { if case .visited = $0 { return false }; return $0 != .stampCardFull }
+            let growth = events.filter {
+                switch $0 {
+                case .hatched, .evolved, .graduated, .newEgg, .choiceOffered, .jogressOffered, .jogressed,
+                     .armorOffered, .armorEvolved, .charmUsed: return true
+                case .visited, .stampCardFull, .fragmentFound, .digimentalMade, .goldenDigimental: return false
+                }
+            }
             if !growth.isEmpty || fed > 0 { activity.append((growth, fed)) }
         }
         store.update(todayTokensByProvider: ["claude_code": 50_000_000], todayDate: "d1", hasUsageData: true)
-        XCTAssertEqual(store.state.partner.stageExp, 0, "the install baseline is not counted")
-        XCTAssertTrue(activity.isEmpty, "seeding the baseline is not activity")
+        XCTAssertEqual(store.state.partner.stageExp, 0, "the install baseline is not counted", file: file, line: line)
+        XCTAssertTrue(activity.isEmpty, "seeding the baseline is not activity", file: file, line: line)
         store.update(todayTokensByProvider: ["claude_code": 90_000_000], todayDate: "d1", hasUsageData: true)
-        XCTAssertEqual(store.state.partner.stageExp, 0)
-        XCTAssertEqual(store.state.partner.speciesKey, "botamon", "40M tokens = 200 exp hatches the egg")
-        XCTAssertEqual(activity.map(\.0), [[.hatched(species: "botamon")]])
-        XCTAssertEqual(activity.map(\.1), [40_000_000])
+        XCTAssertEqual(store.state.partner.stageExp, 0, file: file, line: line)
+        XCTAssertEqual(store.state.partner.speciesKey, "botamon", "40M tokens = 200 exp hatches the egg", file: file, line: line)
+        XCTAssertEqual(activity.map(\.0), [[.hatched(species: "botamon")]], file: file, line: line)
+        XCTAssertEqual(activity.map(\.1), [40_000_000], file: file, line: line)
         store.update(todayTokensByProvider: ["claude_code": 90_000_000], todayDate: "d1", hasUsageData: true)
-        XCTAssertEqual(activity.count, 1, "nothing new, nothing reported")
+        XCTAssertEqual(activity.count, 1, "nothing new, nothing reported", file: file, line: line)
     }
 
     /// The menu bar observes the store and calls `update` from its own refresh. An update with nothing
