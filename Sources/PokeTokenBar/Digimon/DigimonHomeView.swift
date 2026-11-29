@@ -336,10 +336,32 @@ struct DigimonScenePanel: View {
     let language: AppLanguage
 
     var body: some View {
+        let t = DigimonText(language)
         DigimonSceneView(hub: hub)
             .frame(height: 168)
             .clipShape(RoundedRectangle(cornerRadius: 10))
-            .help(DigimonText(language).feedsHint)
+            .help(t.feedsHint)
+            .overlay(alignment: .topTrailing) {
+                // Hand care (step 25): a treat or a ball, for a hatched Digimon.
+                if hub.digimon.state.partner.speciesKey != nil {
+                    HStack(spacing: 4) {
+                        careButton("fork.knife", t.feedButtonHelp) { hub.handFeed() }
+                        careButton("soccerball", t.tossButtonHelp) { hub.throwBall() }
+                    }
+                    .padding(6)
+                }
+            }
+    }
+
+    private func careButton(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+                .frame(width: 22, height: 22)
+                .background(.thinMaterial, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(help)
     }
 }
 

@@ -49,7 +49,8 @@ final class DigimonDexTests: XCTestCase {
     /// every tint has its colors.
     func testEveryMoveUsesADrawnShape() throws {
         let page = DigimonSceneHTML.page
-        let kinds = Set(page.matches(of: /kind: '(\w+)'/).map { String($0.1) })
+        // The moves' shapes, from the move table only (the scene's own code has activity kinds such as 'ball').
+        let kinds = Set(DigimonMovesData.js.matches(of: /kind: '(\w+)'/).map { String($0.1) })
         XCTAssertEqual(kinds, ["fire", "missile", "gaia", "claw", "ice", "bind", "melee", "beam", "electric",
                                "gas", "wave", "wind", "water", "light", "swarm", "heart", "quake", "poop"])
         for kind in kinds where kind != "fire" {

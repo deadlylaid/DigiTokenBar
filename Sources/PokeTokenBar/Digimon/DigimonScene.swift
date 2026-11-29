@@ -305,6 +305,37 @@ final class DigimonSceneHub {
         return scenes.compactMap(\.scene)
     }
 
+    // MARK: Hand care (step 25)
+
+    /// How often the user may feed it or throw it a ball before it says it has had enough: `max` in `window`.
+    /// Nothing is earned by either, so this only keeps it from turning into a button to mash.
+    struct CareLimit {
+        static let window: TimeInterval = 600
+        static let max = 3
+        private(set) var times: [Date] = []
+        /// Records one and says whether it was allowed.
+        mutating func record(_ now: Date) -> Bool {
+            times = times.filter { now.timeIntervalSince($0) < Self.window }
+            guard times.count < Self.max else { return false }
+            times.append(now)
+            return true
+        }
+    }
+    @ObservationIgnored private var feeds = CareLimit()
+    @ObservationIgnored private var tosses = CareLimit()
+
+    /// A piece of meat for it, in every scene (they all show the same Digimon). Full: it says so instead.
+    func handFeed(now: Date = Date()) {
+        let ok = feeds.record(now), t = DigimonText(language)
+        broadcast(["type": "treat", "full": !ok, "text": ok ? t.treatYum : t.treatFull])
+    }
+
+    /// A ball thrown in for it. Tired of it: it says so instead.
+    func throwBall(now: Date = Date()) {
+        let ok = tosses.record(now), t = DigimonText(language)
+        broadcast(["type": "toss", "tired": !ok, "text": ok ? t.tossAgain : t.tossTired])
+    }
+
     /// A decoration tried on in the shop (step 22): shown in the scenes, not saved. nil when none.
     private(set) var previewing: DigimonDecor?
 

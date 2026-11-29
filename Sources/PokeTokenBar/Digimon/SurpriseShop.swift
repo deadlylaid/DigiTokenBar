@@ -164,6 +164,16 @@ extension EvolutionEngine {
 // MARK: Text
 
 extension DigimonText {
+    // Hand care (step 25).
+    var feedMenu: String { ko ? "먹이 주기" : "Feed" }
+    var tossMenu: String { ko ? "공 던져 주기" : "Throw a ball" }
+    var feedButtonHelp: String { ko ? "먹이 주기 (재미로만, 경험치는 없어요)" : "Feed it (just for fun, no experience)" }
+    var tossButtonHelp: String { ko ? "공 던져 주기 (재미로만, 경험치는 없어요)" : "Throw it a ball (just for fun, no experience)" }
+    var treatYum: String { ko ? "냠냠!" : "Yum!" }
+    var treatFull: String { ko ? "배불러…" : "I'm full…" }
+    var tossAgain: String { ko ? "또 던져 줘!" : "Again!" }
+    var tossTired: String { ko ? "헥헥… 좀 쉴래" : "Phew… a break" }
+
     var shopTitle: String { ko ? "상점" : "Shop" }
     var shopTab: String { ko ? "상점" : "Shop" }
     var walletTitle: String { ko ? "놀람 점수" : "Surprise points" }

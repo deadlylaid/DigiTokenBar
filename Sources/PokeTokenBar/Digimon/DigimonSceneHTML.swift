@@ -788,8 +788,8 @@ class Pet {
     this.runLater();
   }
   runLater() { const later = this.later; this.later = []; later.forEach(fn => fn()); }
-  feed() {
-    if (this.afterFight(() => this.feed())) return;
+  feed(meat = null) {
+    if (this.afterFight(() => this.feed(meat))) return;
     if (this.state === 'evolve' || this.state === 'held' || this.chip) return;
     const b = this.bb(); let side = this.facing;
     const front = s => s < 0 ? this.x + b.l - 14 : this.x + b.r + 2;
@@ -798,7 +798,42 @@ class Pet {
     fx = Math.max(2, Math.min(this.worldW - 14, fx));
     this.facing = side;
     this.chip = {x: fx, y: -14, vy: 0, landed: false, bites: 0, fromRight: side < 0, shrink: 0};
+    if (meat) Object.assign(this.chip, {meat: true, say: meat.say || null});   // hand-fed (step 25)
     this.enter('eat', {});
+  }
+  // ---- Hand care (step 25): food and a ball from the user. Nothing is earned; it is only for fun. ----
+  // Hearts from its head and a word: what a pat does, for a treat eaten or a ball played with.
+  beHappy(text) {
+    const b = this.bb(), cx = this.x + (b.l + b.r) / 2, top = this.ground() - (b.b - b.t) - this.y;
+    for (let i = 0; i < 4; i++) this.loves.push({x: cx + rand(-9, 9), y: top + rand(0, 6), vx: rand(-5, 5), t: -i * 140, life: 1100});
+    if (text) this.callout = {text, t: 0, life: 1500};
+  }
+  // Too much in a short while (the app counts): it says so instead.
+  refuse(text) {
+    if (text) this.callout = {text, t: 0, life: 1500};
+    if (this.canAct()) this.enter('wobble', {dur: 600});
+  }
+  treat(c) {
+    this.touch();
+    if (c.full) { this.refuse(c.text); return; }
+    if (this.isEgg()) { if (this.canAct()) this.enter('wobble', {dur: 700}); return; }
+    // Woken up, it eats once it has hopped awake; otherwise right away.
+    if (this.state === 'sleep') { this.wake(); setTimeout(() => this.feed({say: c.text}), 500); }
+    else this.feed({say: c.text});
+  }
+  // A ball thrown in from the far side: it runs after it and kicks it about, then is happy.
+  toss(c) {
+    this.touch();
+    if (c.tired) { this.refuse(c.text); return; }
+    if (this.afterFight(() => this.toss(c))) return;
+    if (this.isEgg() || ['evolve', 'held', 'merge', 'eat'].includes(this.state)) return;
+    const P = this.actP(), gy = this.ground(), r = 2 * P + 1, W = this.worldW, b = this.bb();
+    const fromRight = this.x + (b.l + b.r) / 2 < W / 2;
+    const B = {x: fromRight ? W - r - 2 : r + 2, y: gy - 26 * P, vx: (fromRight ? -1 : 1) * rand(70, 95), vy: -50, r, rot: 0};
+    this.chip = null;
+    this.act = {kind: 'ball', P, fade: 0, ball: B, kicks: 0, phase: 'chase', pt: 0, kicked: false, thrown: true, say: c.text || null};
+    this.actAt = this.clock;
+    this.enter('act', {});
   }
   // Mid-battle or mid-Jogress it does not lie down: their end puts it to sleep if the app still says so.
   sleep() { if (this.state === 'evolve' || this.state === 'sleep' || this.fight || this.joining) return; this.chip = null; this.enter('sleep', {zacc: 700}); }
@@ -2343,7 +2378,7 @@ class Pet {
       if (a.phase === 'end') {
         idleBreath();
         a.fade = Math.min(1, a.pt / 500);
-        if (a.pt >= 500) this.enter('hop', {h: this.hopH * 1.1, dur: 520});
+        if (a.pt >= 500) { if (a.thrown) this.beHappy(a.say); this.enter('hop', {h: this.hopH * 1.1, dur: 520}); }
         return;
       }
       if (this.t > 15000 || (a.kicks >= 3 && still && a.pt > 400)) { a.phase = 'end'; a.pt = 0; return; }
@@ -2689,7 +2724,11 @@ class Pet {
           break;
         }
         const bite = 420, n = Math.floor(k / bite), kk = k % bite;
-        if (n >= 3) { this.chip = null; this.enter('hop', {h: this.hopH * .6, dur: 460, then: () => this.enter('hop', {h: this.hopH * .4, dur: 380})}); break; }
+        if (n >= 3) {
+          const done = this.chip; this.chip = null;
+          if (done.meat) this.beHappy(done.say);
+          this.enter('hop', {h: this.hopH * .6, dur: 460, then: () => this.enter('hop', {h: this.hopH * .4, dur: 380})}); break;
+        }
         const dip = kk < 160 ? Math.sin(Math.PI * kk / 160) : 0;
         this.lean = 1.6 * dip * this.facing; this.sway = -2.4 * dip; this.sy = 1 - .04 * dip; this.breath = .02;
         ch.bites = n + (kk >= 160 ? 1 : 0);
@@ -2770,7 +2809,14 @@ class Pet {
       const ch = this.chip, rem = Math.min(12, ch.bites * 4);
       c.save();
       if (ch.shrink) { const k = 1 - ch.shrink; c.translate(ch.x + 6, ch.y + 6); c.scale(k, k); c.translate(-ch.x - 6, -ch.y - 6); }
-      if (rem < 12) { if (ch.fromRight) c.drawImage(COIN, 0, 0, 12 - rem, 12, ch.x, ch.y, 12 - rem, 12); else c.drawImage(COIN, rem, 0, 12 - rem, 12, ch.x + rem, ch.y, 12 - rem, 12); }
+      if (ch.meat) {
+        // A piece of meat on the bone, bitten from the side that faces the pet.
+        const P = this.actP(), cols = MEAT[0].length, cut = ch.bites * 3, x0 = ch.x + 6 - cols * P / 2, y0 = ch.y + 12 - MEAT.length * P;
+        MEAT.forEach((row, r) => [...row].forEach((v, k) => {
+          if (v === '.' || !MEAT_C[v] || (ch.fromRight ? k >= cols - cut : k < cut)) return;
+          c.fillStyle = MEAT_C[v]; c.fillRect(Math.round(x0 + k * P), Math.round(y0 + r * P), P, P);
+        }));
+      } else if (rem < 12) { if (ch.fromRight) c.drawImage(COIN, 0, 0, 12 - rem, 12, ch.x, ch.y, 12 - rem, 12); else c.drawImage(COIN, rem, 0, 12 - rem, 12, ch.x + rem, ch.y, 12 - rem, 12); }
       c.restore();
     }
     if (this.act) this.drawAct(c, gy, dark, false);
@@ -3234,6 +3280,8 @@ window.app = {
     // A hand on the desktop pet (stroke, click, drag) resets its boredom.
     if (['pat', 'attack', 'grab', 'drag', 'drop'].includes(c.type) || c.touch) pet.touch();
     if (c.type === 'feed') { if (pet.state === 'sleep') pet.wake(); setTimeout(() => pet.feed(), pet.state === 'hop' ? 500 : 0); }
+    else if (c.type === 'treat') pet.treat(c);
+    else if (c.type === 'toss') pet.toss(c);
     else if (c.type === 'jump') pet.jump();
     else if (c.type === 'notice') pet.notice();
     else if (c.type === 'graduate') pet.graduate();

@@ -212,7 +212,7 @@ final class DigimonDeskPet {
         RunLoop.main.add(timer, forMode: .common)
         hitTimer = timer
         if let local = NSEvent.addLocalMonitorForEvents(
-            matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp], handler: { [weak self] event in
+            matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown], handler: { [weak self] event in
                 guard let self, let panel = self.panel, event.window === panel else { return event }
                 return self.handleMouse(event) ? nil : event
             }) { monitors.append(local) }
@@ -236,11 +236,36 @@ final class DigimonDeskPet {
         }
     }
 
+    /// A menu target that runs a closure (NSMenuItem wants a selector).
+    private final class MenuAction: NSObject {
+        let run: () -> Void
+        init(_ run: @escaping () -> Void) { self.run = run }
+        @objc func fire() { run() }
+    }
+    private var menuActions: [MenuAction] = []
+
+    private func showCareMenu(_ event: NSEvent) {
+        guard let view = panel?.contentView, hub.digimon.state.partner.speciesKey != nil else { return }
+        let t = DigimonText(language())
+        let menu = NSMenu()
+        menuActions = [MenuAction { [weak self] in self?.hub.handFeed() }, MenuAction { [weak self] in self?.hub.throwBall() }]
+        for (title, action) in zip([t.feedMenu, t.tossMenu], menuActions) {
+            let item = NSMenuItem(title: title, action: #selector(MenuAction.fire), keyEquivalent: "")
+            item.target = action
+            menu.addItem(item)
+        }
+        NSMenu.popUpContextMenu(menu, with: event, for: view)
+    }
+
     /// true when the event was handled here and must not reach the web view.
     private func handleMouse(_ event: NSEvent) -> Bool {
         guard let panel else { return false }
         let m = NSEvent.mouseLocation
         switch event.type {
+        case .rightMouseDown:
+            // Hand care (step 25): a treat or a ball from a menu on the pet.
+            showCareMenu(event)
+            return true
         case .leftMouseDown:
             tracking = true
             dragging = false
