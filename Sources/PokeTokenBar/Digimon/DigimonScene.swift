@@ -110,6 +110,9 @@ final class DigimonSceneHub {
     @ObservationIgnored var mood: String?
     /// UserDefaults key for the Settings switch "Stay in place".
     static let stayInPlaceKey = "digimonStayInPlace"
+    /// Per Mac: the desktop pet leaves its prop in storage (the popover scene still shows it).
+    static let deskHidesPropKey = "digimonDeskHidesProp"
+    private(set) var deskHidesProp = false
     /// The pet stays in the middle of every scene instead of walking around (Settings).
     private(set) var stayInPlace = false
     /// The desktop pet's size (Settings, saved per Mac). The desktop pet watches it.
@@ -215,6 +218,14 @@ final class DigimonSceneHub {
         defaults.set(size.rawValue, forKey: DeskPetSize.defaultsKey)
         guard size != deskSize else { return }
         deskSize = size
+    }
+
+    /// The prop on the desktop pet or not (saved per Mac). Every scene follows at once.
+    func setDeskHidesProp(_ hides: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(hides, forKey: Self.deskHidesPropKey)
+        guard hides != deskHidesProp else { return }
+        deskHidesProp = hides
+        refresh()
     }
 
     func setStayInPlace(_ still: Bool, defaults: UserDefaults = .standard) {
@@ -324,6 +335,7 @@ final class DigimonSceneHub {
         let prop = previewing?.slot == .prop ? previewing : shop?.prop
         state["backdrop"] = backdrop?.rawValue ?? NSNull()
         state["prop"] = prop?.rawValue ?? NSNull()
+        state["propOnDesk"] = !deskHidesProp
         return state
     }
 

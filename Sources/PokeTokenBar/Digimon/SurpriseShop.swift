@@ -182,15 +182,20 @@ extension DigimonText {
         ko ? "기적이나 운명의 디지멘탈 하나. 성장기에서 바로 높은 아머체로 진화할 수 있어요."
            : "The Digimental of Miracles or of Fate. A Child can armor-evolve straight into a high form."
     }
-    func decorReset(_ slot: DigimonDecor.Slot) -> String {
-        slot == .backdrop ? (ko ? "기본으로" : "Default") : (ko ? "치우기" : "Remove")
-    }
+    func decorReset(_ slot: DigimonDecor.Slot) -> String { ko ? "넣어 두기" : "Put away" }
     func decorResetHelp(_ slot: DigimonDecor.Slot) -> String {
-        slot == .backdrop ? (ko ? "기본 하늘로 되돌려요 (산 배경은 그대로 가져요)" : "Back to the plain sky (bought backdrops stay yours)")
-                          : (ko ? "소품을 치워요 (산 소품은 그대로 가져요)" : "Take the prop away (bought props stay yours)")
+        slot == .backdrop ? (ko ? "배경을 넣어 두고 기본 하늘로 돌아가요. 산 배경은 보관돼요. 타일을 누르면 다시 꺼내요."
+                                : "Puts the backdrop away for the plain sky. It stays yours: click its tile to take it out again.")
+                          : (ko ? "소품을 넣어 둬요. 산 소품은 보관돼요. 타일을 누르면 다시 꺼내요."
+                                : "Puts the prop away. It stays yours: click its tile to take it out again.")
+    }
+    var propOnDeskLabel: String { ko ? "바탕화면에도 놓기" : "Also on the desktop" }
+    var propOnDeskHelp: String {
+        ko ? "끄면 바탕화면 펫 옆의 소품만 넣어 둬요. 팝오버 장면에는 그대로 있어요. 이 Mac에만 적용돼요."
+           : "Off: the desktop pet's prop is put away, the popover scene keeps it. This Mac only."
     }
     var decorStatusInUse: String { ko ? "쓰는 중" : "In use" }
-    var decorStatusOwned: String { ko ? "가짐" : "Owned" }
+    var decorStatusOwned: String { ko ? "보관 중" : "Stored" }
     var decorStatusTrying: String { ko ? "입어 보는 중" : "Trying on" }
     /// One line on what the decoration looks like.
     func decorBlurb(_ item: DigimonDecor) -> String {
@@ -277,7 +282,7 @@ extension DigimonText {
     /// The menus' label in the shop (the row already names the thing and its price).
     var shopPick: String { ko ? "고르기" : "Pick" }
     var decorInUse: String { ko ? "지금 쓰고 있어요" : "In use" }
-    var decorClickToUse: String { ko ? "눌러서 쓰기" : "Click to use" }
+    var decorClickToUse: String { ko ? "눌러서 꺼내기" : "Click to take it out" }
     func decorHelp(_ item: DigimonDecor, owned: Bool, inUse: Bool, points: Int) -> String {
         if inUse { return decorInUse }
         if owned { return decorClickToUse }

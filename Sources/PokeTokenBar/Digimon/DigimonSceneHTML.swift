@@ -2234,7 +2234,8 @@ class Pet {
     if (evolving) { A = assets[this.d.show ? this.d.to : this.d.from] || A; img = A.sil[(dark && !desk) ? 1 : 0]; }
     const bb = A.bb, gy = this.ground(), cx = this.x + (bb.l + bb.r) / 2 + this.lean, hgt = bb.b - bb.t;
     if (this.stars.length) this.drawStars(c, dark);
-    if (S.prop && PROPS[S.prop]) drawProp(c, S.prop, this.propX(), gy, dark, desk, performance.now());
+    // The desktop pet can leave its prop in storage (a per-Mac setting); the popover still shows it.
+    if (S.prop && PROPS[S.prop] && !(desk && S.propOnDesk === false)) drawProp(c, S.prop, this.propX(), gy, dark, desk, performance.now());
 
     const sw = (bb.r - bb.l) * .78 * (1 - Math.min(this.y, 16) / 16 * .5);
     c.fillStyle = desk ? 'rgba(0,0,0,.22)' : (dark ? 'rgba(0,0,0,.35)' : 'rgba(60,50,30,.13)');

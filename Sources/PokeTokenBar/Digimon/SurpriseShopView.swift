@@ -86,6 +86,13 @@ struct SurpriseShopPanel: View {
                 .disabled(shop.inUse(slot) == nil)
                 .help(t.decorResetHelp(slot))
             }
+            if slot == .prop, let hub {
+                // The desktop pet's prop can stay in storage while the popover scene keeps it (per Mac).
+                Toggle(t.propOnDeskLabel, isOn: Binding(get: { !hub.deskHidesProp }, set: { hub.setDeskHidesProp(!$0) }))
+                    .toggleStyle(.checkbox)
+                    .font(.caption)
+                    .help(t.propOnDeskHelp)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(DigimonDecor.all(slot), id: \.self) { item in
                     decorTile(item, owned: shop.owned.contains(item), inUse: shop.inUse(slot) == item, points: points)

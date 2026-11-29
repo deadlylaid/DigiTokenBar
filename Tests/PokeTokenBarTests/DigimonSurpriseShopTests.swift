@@ -312,6 +312,17 @@ final class DigimonShopTabTests: XCTestCase {
         XCTAssertEqual(st.surprisePoints, 50)
     }
 
+    func testTheDesktopSwitchIsSavedPerMacAndSentToTheScenes() throws {
+        let st = try store(points: 0, shop: ShopBook(owned: [.tent], prop: .tent))
+        let hub = DigimonSceneHub(digimon: st)
+        XCTAssertEqual(hub.sceneState()["propOnDesk"] as? Bool, true, "on by default")
+        hub.setDeskHidesProp(true, defaults: defaults)
+        XCTAssertTrue(defaults.bool(forKey: DigimonSceneHub.deskHidesPropKey))
+        XCTAssertEqual(hub.sceneState()["propOnDesk"] as? Bool, false)
+        XCTAssertEqual(hub.sceneState()["prop"] as? String, "tent", "still in use: the popover shows it")
+        XCTAssertEqual(st.shop.prop, .tent, "the save is untouched")
+    }
+
     func testTheTabDotShowsOnlyForNewPointsThatBuySomething() throws {
         let st = try store(points: 18)
         XCTAssertEqual(st.cheapestShopNews, ShopRules.charmCost)
@@ -450,6 +461,24 @@ final class DigimonSceneDecorTests: XCTestCase {
         XCTAssertEqual(roots.count, 2)
         XCTAssertEqual(DecorArt.sky(nil, dark: false), roots.first)
         XCTAssertEqual(DecorArt.sky(nil, dark: true), roots.last)
+    }
+
+    /// The desktop pet can leave its prop in storage while the popover scene keeps it.
+    func testThePropCanStayInStorageOnTheDesktopOnly() async throws {
+        for mode in [DigimonScene.Mode.popover, .desk] {
+            try await scene(mode) { scene in
+                let shown = try await js(scene, """
+                (() => { quiet(); const x = pet.propX(), gy = pet.ground(), rect = [x - 8, gy - 40, 56, 41];
+                  app.apply({prop: null}); pet.draw(); const without = painted(...rect);
+                  app.apply({prop: 'tent', propOnDesk: false}); pet.draw(); const off = painted(...rect) - without;
+                  app.apply({prop: 'tent', propOnDesk: true}); pet.draw(); const on = painted(...rect) - without;
+                  app.apply({prop: null}); return [off, on]; })()
+                """) as? [Int]
+                XCTAssertGreaterThan(shown?[1] ?? 0, 20, "\(mode): shown with the switch on")
+                if mode == .desk { XCTAssertEqual(shown?[0], 0, "the desktop pet's prop is put away") }
+                else { XCTAssertGreaterThan(shown?[0] ?? 0, 20, "the popover keeps it") }
+            }
+        }
     }
 
     func testEachPropStandsOnTheGroundInBothScenes() async throws {
