@@ -328,6 +328,26 @@ const SIGS = {
   nightmareraid: {pal: ['#ff5a6a', '#4d4560', '#1f1a2b'], volley: [3, 60], spread: 7, shot: 'bat', boom: 'scatter'},
 };
 const sigOf = s => (s && s.sig && SIGS[s.sig]) || null;
+// How a hit target reacts (step 23), from the move's element: burn (soot, smoke and embers), freeze (iced over,
+// crystals), shock (white flicker, sparks), poison (bubbles), gloom (dark mist), shine (sparkles), wet (drops).
+const SIG_REACT = {cocytus: 'freeze', garurucannon: 'freeze', royalsaber: 'shine', sevenheavens: 'shine', starlight: 'burn',
+                   gigablaster: 'shock', thornwhip: 'poison', positron: 'burn', infinitycannon: 'burn', ultimatestream: 'wet',
+                   izuna: 'shine', gloriousburst: 'burn', hellhowling: 'gloom', holyflame: 'shine', plasmashot: 'shock',
+                   graydalpha: 'shine', solblaster: 'burn', darknessclaw: 'gloom', nightmareraid: 'gloom'};
+const REACT_LIFE = 950;
+function elementOf(s) {
+  if (s.sig) return SIG_REACT[s.sig] || null;
+  const t = s.tint, k = s.kind;
+  if (['heat', 'lava', 'crimson', 'hell'].includes(t)) return 'burn';
+  if (t === 'frost' || (k === 'ice' && !t)) return 'freeze';
+  if (t === 'violet' || (k === 'electric' && !t)) return 'shock';
+  if (t === 'poison') return 'poison';
+  if (t === 'dark' || t === 'black') return 'gloom';
+  if (t === 'holy' || (k === 'light' && !t)) return 'shine';
+  if (t === 'aqua' || (k === 'water' && !t)) return 'wet';
+  if (k === 'fire' && !t) return 'burn';
+  return null;
+}
 // A flame breath is drawn whole from the mouth to its tip, and lingers a moment on a hit like a beam
 // (a signature says for itself).
 const lingers = s => sigOf(s) ? !!sigOf(s).linger : s.kind === 'beam' || s.kind === 'electric' || s.kind === 'water' || s.form === 'breath';
@@ -500,7 +520,7 @@ class Pet {
         mx = x + (b.l + b.r) / 2 + Math.cos(a) * 9 * z; my = Math.max(3 * z, gy - h - 7 * z + Math.sin(a) * 4 * z);
       } else if (G.spread) my += k * G.spread * z;
     }
-    return {kind, form, sig: G ? sig : null, n, tinted, x: mx, y: my, ox: mx, oy: my, vx: f * speed, vy: 0, r, pal, t: 0, size: z};
+    return {kind, form, sig: G ? sig : null, n, tinted, tint: tinted ? tint : null, x: mx, y: my, ox: mx, oy: my, vx: f * speed, vy: 0, r, pal, t: 0, size: z};
   }
   fire(kind, n = 0) {
     const mv = moveOf(this.key), form = mv.kind === kind ? mv.form : null, sig = mv.kind === kind && SIGS[mv.sig] ? mv.sig : null, f = this.facing;
@@ -1610,6 +1630,74 @@ class Pet {
     }
     return false;
   }
+  // ---- Hit reactions (step 23) ----
+  react(who, el) {
+    if (!el) return;
+    this.status = this.status || {};
+    this.status[who] = {el, t: 0, life: REACT_LIFE};
+  }
+  // A tint over the target's own shape (`draw` paints an image where its sprite is): sooty, iced, a white
+  // flicker, a dark shade, a glow or a wet sheen, fading out.
+  drawStatusTint(c, st, A, draw) {
+    const fade = 1 - st.t / st.life, el = st.el;
+    const layers = {burn: [[0, .4]], freeze: [[2, .55], [1, .2]], shock: Math.floor(st.t / 60) % 2 ? [[1, .8]] : [],
+                    gloom: [[0, .3]], shine: [[1, .35]], wet: [[2, .25]], poison: []}[el] || [];
+    for (const [i, a] of layers) { c.globalAlpha = a * fade; draw(A.sil[i]); }
+    c.globalAlpha = 1;
+  }
+  // Around the target: smoke and embers, ice crystals, sparks, bubbles, mist, sparkles or drops.
+  drawStatusFx(c, st, box) {
+    const p = st.t / st.life, fade = 1 - p, h = box.b - box.t, w = box.r - box.l, z = Math.max(1, h / 30), T = wpx(1, z);
+    const cx = (box.l + box.r) / 2, P = (x, y, col, n = T) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), n, n); };
+    c.globalAlpha = fade;
+    switch (st.el) {
+      case 'burn':
+        for (let k = 0; k < 3; k++) {
+          const x = box.l + w * (.25 + k * .25), y = box.t - p * 10 * z - (k % 2) * 3 * z;
+          c.globalAlpha = .55 * fade; this.pixBall(c, x, y, (1.5 + p * 3) * z, k % 2 ? '#9aa0aa' : '#5b616c');
+        }
+        c.globalAlpha = fade;
+        for (let k = 0; k < 5; k++) P(box.l + w * ((k * .37 + .1) % 1), box.t + h * .3 - p * 14 * z - k * 2 * z, k % 2 ? '#ff7a2a' : '#ffd84a');
+        break;
+      case 'freeze':
+        for (let k = 0; k < 4; k++) {
+          const x = k % 2 ? box.r - 2 * z : box.l + 2 * z, y = box.t + h * (.2 + k * .2), on = Math.floor(st.t / 120 + k) % 2;
+          P(x - T, y, '#ffffff', T); P(x + T, y, '#ffffff', T); P(x, y - T, on ? '#ffffff' : '#c7f3ff', T); P(x, y + T, '#c7f3ff', T); P(x, y, '#59b4ff', T);
+        }
+        break;
+      case 'shock':
+        for (let k = 0; k < 4; k++) {
+          if (Math.floor(st.t / 50 + k) % 2) continue;
+          const a = k * TAU / 4 + .5, x0 = cx + Math.cos(a) * w * .5, y0 = box.t + h * .5 + Math.sin(a) * h * .45;
+          this.pixLine(c, x0, y0, x0 + 3 * z, y0 - 2 * z, T, '#fff27a'); this.pixLine(c, x0 + 3 * z, y0 - 2 * z, x0 + 2 * z, y0 + 2 * z, T, '#f0b400');
+        }
+        break;
+      case 'poison':
+        for (let k = 0; k < 5; k++) {
+          const x = box.l + w * (.15 + k * .18), y = box.t + h * .2 - ((p * 16 + k * 3) % 14) * z, r = (1 + (k % 2)) * z;
+          for (let a = 0; a < TAU; a += .7) P(x + Math.cos(a) * r, y + Math.sin(a) * r, k % 2 ? '#a6e35a' : '#5e8f2a');
+        }
+        break;
+      case 'gloom':
+        c.globalAlpha = .35 * fade;
+        for (let k = 0; k < 4; k++) this.pixBall(c, box.l + w * (k / 3), box.t + h * (.3 + (k % 2) * .35) - p * 4 * z, (3 + p * 2) * z, k % 2 ? '#4d4560' : '#7a4ab0');
+        break;
+      case 'shine':
+        for (let k = 0; k < 5; k++) {
+          if (Math.floor(st.t / 90 + k) % 3 === 0) continue;
+          const x = box.l + w * ((k * .29 + .1) % 1), y = box.t + h * ((k * .41 + .15) % 1) - p * 4 * z;
+          P(x - T, y, '#fff3b0'); P(x + T, y, '#fff3b0'); P(x, y - T, '#fff3b0'); P(x, y + T, '#fff3b0'); P(x, y, '#ffffff');
+        }
+        break;
+      case 'wet':
+        for (let k = 0; k < 6; k++) {
+          const x = box.l + w * ((k * .23 + .05) % 1), y = box.t + ((p * 20 + k * 5) % (h + 4)) * 1;
+          P(x, y, '#9fdcff'); P(x, y + T, '#2f86d6');
+        }
+        break;
+    }
+    c.globalAlpha = 1;
+  }
   drawStars(c, dark) {
     // White on a dark scene; gold on a light one, where white would vanish.
     const head = dark ? '#ffffff' : '#e0a52a', tail = dark ? '#fff2b0' : '#f0c75e';
@@ -1635,7 +1723,10 @@ class Pet {
     // Merging flickers in silhouette like an evolution (dark on a light scene, light on a dark one).
     const img = F.white ? A.sil[(dark && !this.desk) ? 1 : 0] : flash ? A.sil[1] : A.img;
     c.drawImage(img, -(bb.l + bb.r) / 2, -bb.b, 64, 64);
+    const st = this.status && this.status.foe;
+    if (st && !F.white) this.drawStatusTint(c, st, A, im => c.drawImage(im, -(bb.l + bb.r) / 2, -bb.b, 64, 64));
     c.restore();
+    if (st && !F.white) this.drawStatusFx(c, st, {l: cx - (bb.r - bb.l) / 2, r: cx + (bb.r - bb.l) / 2, t: gy - (bb.b - bb.t), b: gy});
     c.globalAlpha = 1;
   }
   // ---- idle activities (issue #5): wash, cook, climb, nap, ball, code ----
@@ -2039,6 +2130,7 @@ class Pet {
           if (s.hit) {
             this.boom(s.x, s.y, s);
             if (this.fight) { if (s.mine) this.fight.foeHurt = 520; else this.fight.hurt = 520; }
+            this.react(s.mine ? 'foe' : 'me', elementOf(s));
             if (lingers(s)) { s.hold = 220; return true; }
             return false;
           }
@@ -2054,6 +2146,8 @@ class Pet {
       if (at) {
         s.x = at.x; s.y = at.y;
         this.boom(s.x, s.y, s);
+        const el = elementOf(s);
+        if (el) g.status = {el, t: 0, life: REACT_LIFE};
         g.hp -= 1; g.hit = 220;
         if (g.hp <= 0) {
           g.dead = true; g.t = 0; post({cmd: 'bugDefeated', count: g.big ? 3 : 1, golden: !!g.golden});
@@ -2067,6 +2161,8 @@ class Pet {
       return true;
     });
     this.booms = this.booms.filter(b => (b.t += dt) < (b.life || 320));
+    for (const who of ['me', 'foe']) { const st = this.status && this.status[who]; if (st && (st.t += dt) >= st.life) delete this.status[who]; }
+    if (this.bug && this.bug.status && (this.bug.status.t += dt) >= this.bug.status.life) this.bug.status = null;
     if (this.callout && (this.callout.t += dt) > this.callout.life) this.callout = null;
     if (this.bug) {
       const g = this.bug; g.t += dt;
@@ -2256,6 +2352,7 @@ class Pet {
         if (v !== '.') { c.fillStyle = flash ? '#ffffff' : colors[v]; c.fillRect(bx + col * k, by + r * k, k, k); }
       }));
       if (g.golden && Math.floor(g.t / 260) % 3 === 0) { c.fillStyle = '#ffffff'; c.fillRect(bx + 8, by - 2, 1, 1); }
+      if (g.status) this.drawStatusFx(c, g.status, {l: bx, r: bx + 11 * k, t: by, b: gy});
     }
     if (this.chip) {
       const ch = this.chip, rem = Math.min(12, ch.bites * 4);
@@ -2274,7 +2371,10 @@ class Pet {
     this.blit(c, img, bb, -(bb.l + bb.r) / 2);
     if (desk && this.dim > 0 && !evolving) { c.globalAlpha = .35 * this.dim; this.blit(c, A.sil[0], bb, -(bb.l + bb.r) / 2); c.globalAlpha = 1; }
     if (S.mood === 'sick' && !evolving && A.sil[2]) { c.globalAlpha = .22; this.blit(c, A.sil[2], bb, -(bb.l + bb.r) / 2); c.globalAlpha = 1; }
+    const myStatus = this.status && this.status.me;
+    if (myStatus && !evolving) this.drawStatusTint(c, myStatus, A, im => this.blit(c, im, bb, -(bb.l + bb.r) / 2));
     c.restore();
+    if (myStatus && !evolving) this.drawStatusFx(c, myStatus, {l: cx - (bb.r - bb.l) / 2, r: cx + (bb.r - bb.l) / 2, t: gy - this.y - hgt, b: gy - this.y});
     if (this.fight) this.drawFoe(c, gy, dark);
     if (this.guest) this.drawGuest(c, gy, dark);
     if (this.act) this.drawAct(c, gy, dark, true);
