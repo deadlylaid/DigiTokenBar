@@ -81,6 +81,16 @@ final class DigimonDexTests: XCTestCase {
         XCTAssertEqual(signed, drawn)
     }
 
+    /// The dex reads each Digimon's move name from the scene's move table (step 24), quotes and all.
+    func testTheDexKnowsEveryMovesName() {
+        XCTAssertEqual(DigimonMoves.name("agumon", language: .ko), "꼬마 불꽃")
+        XCTAssertEqual(DigimonMoves.name("agumon", language: .en), "Baby Flame")
+        XCTAssertEqual(DigimonMoves.name("lilimon", language: .en), "Flow' Cannon", "an escaped quote is read back")
+        let rows = DigimonMovesData.js.matches(of: /kind: '/).count
+        XCTAssertEqual(DigimonMoves.names.count, rows, "every move row is read")
+        XCTAssertNil(DigimonMoves.name("nosuchdigimon", language: .ko))
+    }
+
     /// Every Digimon in the catalog has its Korean name, not the English one in its place (an edit of
     /// moves.json once dropped the koSpecies a few names come from; only one Armor test noticed).
     func testEveryDigimonHasItsKoreanName() {

@@ -302,6 +302,8 @@ struct DigimonDexView: View {
     let language: AppLanguage
     @State private var lineID: String?
     @State private var selected: String?
+    /// The Digimon whose move demo is open (step 24).
+    @State private var demo: String?
     @State private var query = DigimonDex.Query()
 
     private var t: DigimonText { DigimonText(language) }
@@ -341,6 +343,8 @@ struct DigimonDexView: View {
                 }
                 .reservesScrollerLane()
             }
+            .onChange(of: selected) { _, _ in demo = nil }   // the demo belongs to the Digimon it opened on
+            .onChange(of: lineID) { _, _ in demo = nil }
         }
     }
 
@@ -550,6 +554,25 @@ struct DigimonDexView: View {
             if let secret = entry.secret, !entry.seen {
                 Text(t.secretHint(secret, catalog: digimon.engine.catalog)).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            // Its move, and a demo of it, for a Digimon raised or met (an unknown one keeps its secret).
+            if (entry.seen || entry.sighted), let move = DigimonMoves.name(entry.id, language: language) {
+                HStack {
+                    Text(t.dexMove(move)).font(.caption)
+                    Spacer()
+                    Button(demo == entry.id ? t.dexHideMove : t.dexSeeMove) { demo = demo == entry.id ? nil : entry.id }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                        .help(t.dexSeeMoveHelp)
+                }
+                if demo == entry.id {
+                    let line = catalog.lines[lineID ?? ""].flatMap { $0.members.contains(entry.id) ? $0 : nil }
+                        ?? catalog.lines.values.sorted { $0.id < $1.id }.first { $0.members.contains(entry.id) }
+                    DigimonMoveDemoView(hub: hub, key: entry.id, stage: entry.species.level.order, line: line?.id ?? "agumon",
+                                        lineColor: line?.eggColorHex, language: language)
+                        .frame(height: 110)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
             }
             links(t.evolvesFrom, entry.previous)
             links(t.evolvesTo, entry.next)

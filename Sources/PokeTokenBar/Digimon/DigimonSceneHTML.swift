@@ -2026,6 +2026,13 @@ class Pet {
     }
     return false;
   }
+  // ---- Move demo (step 24): the dex plays one Digimon's move at a training target ----
+  startDemo() {
+    this.demoMode = true; this.bugIn = 1e9; S.still = true;
+    this.x = Math.round(this.worldW * .1); this.facing = 1; this.flipX = -1;
+    this.dummy(); this.enter('idle', {dur: 99999}); this.t = 1800;
+  }
+  dummy() { this.bug = {x: this.worldW * .7, dir: 0, t: 0, dead: false, noticed: true, big: true, sc: 2, hp: 1e9, hit: 0, golden: false}; }
   // ---- Hit reactions (step 23) ----
   react(who, el) {
     if (!el) return;
@@ -2155,6 +2162,7 @@ class Pet {
   // From next(): now and then (ACT_CHANCE a pick, never within ACT_GAP of the last one) start one.
   // `force` (tests) skips the dice and the quiet time, never the rules. Returns what started, or null.
   tryActivity(force = false) {
+    if (this.demoMode) return null;   // a move demo shows the move only
     if (!force) {
       if (this.clock - this.actAt < ACT_GAP[VIEW]) return null;
       const chance = ACT_CHANCE[VIEW] * (S.mood === 'sick' ? .5 : 1) * (this.working ? 2 : 1);
@@ -2588,6 +2596,12 @@ class Pet {
       case 'act': this.updateAct(dt, idleBreath); break;
       case 'idle':
         idleBreath();
+        if (this.demoMode) {
+          // The dex's move demo: the move again every couple of seconds at a target that never runs or falls.
+          if (!this.bug || this.bug.dead) this.dummy();
+          if (this.t > 2200) this.attack();
+          break;
+        }
         if (this.bug && !this.bug.dead && this.bug.noticed && this.t > 350) { this.attack(); break; }
         if (this.t >= d.dur) this.next();
         break;
@@ -3209,6 +3223,8 @@ window.app = {
     // or the scene would show an older battle under the newer battle's result line (issue #7).
     if (c.type === 'battle') { const n = ++battleSeq; whenAsset(c.foe, () => { if (pet && n === battleSeq) pet.duel(c); }); return; }
     if (c.type === 'jogress') { whenAsset(c.partner, () => { if (pet) pet.merge(c); }); return; }
+    // The dex's move demo: this scene shows the Digimon it was given attacking a training target.
+    if (c.type === 'demo') { whenAsset(S.key, () => { startPet(); if (pet) pet.startDemo(); }); return; }
     if (c.type === 'visit') { whenAsset(c.visitor, () => { if (pet) pet.visit(c); else earlyGuests.push(c); }); return; }
     // Agent state is kept, so a pet created later (sprite still loading) shows it too.
     if (c.type === 'agent') { S.agent = c; if (pet) pet.setAgent(c); return; }
