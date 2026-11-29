@@ -11,15 +11,14 @@ final class HomeWindowTests: XCTestCase {
     private let suite = "HomeWindowTests-\(UUID().uuidString)"
 
     // The async overrides run on the main actor with any SDK; the plain ones are main-actor only in newer
-    // XCTest SDKs, so CI's older SDK refused to touch `defaults` from them (2026-11-29).
+    // XCTest SDKs, so CI's SDK refused to touch `defaults` from them. No `super` call: XCTest's own are empty,
+    // and on CI's SDK passing `self` to the nonisolated super is a data-race error (2026-11-29).
     override func setUp() async throws {
-        try await super.setUp()
         defaults = UserDefaults(suiteName: suite)
     }
 
     override func tearDown() async throws {
         defaults.removePersistentDomain(forName: suite)
-        try await super.tearDown()
     }
 
     func testTheWindowOpensByItselfOnlyOnTheFirstLaunch() {
