@@ -371,6 +371,7 @@ const SIG_REACT = {cocytus: 'freeze', garurucannon: 'freeze', royalsaber: 'shine
                    megaflame: 'burn', foxfire: 'burn', meteorwing: 'burn', electroshocker: 'shock', harpoontorpedo: 'wet',
                    heavensknuckle: 'shine', onibidama: 'burn', beastking: 'burn', gigadestroyer: 'burn', shadowwing: 'burn',
                    hammerspark: 'shock', celestialarrow: 'shine', heavensgate: 'shine', oblivionbird: 'gloom', nightraid: 'gloom'};
+const BALL_TICK = 4;   // ms: the ball game's ball moves in these steps (see ballStep)
 const REACT_LIFE = 950;
 function elementOf(s) {
   if (s.sig) return SIG_REACT[s.sig] || null;
@@ -2172,6 +2173,27 @@ class Pet {
   actP() { return S.stage <= 2 ? 1 : 2; }
   propX() { return Math.round(this.worldW * (this.desk ? .12 : .08)); }
   // Where a prop `w` wide stands in front of the pet, `gap` away; it turns around when that side has no room.
+  // A ball's flight: gravity, bounces that lose speed, rolling friction, the scene's edges for walls. It
+  // moves in fixed ticks of BALL_TICK ms whatever the frames are, so it flies the same way at any frame rate
+  // and `ballRest` knows exactly where it will lie. Moved by each frame's time, an uneven frame changed its
+  // path, the guessed resting place jumped, and the chasing pet twitched after it (2026-11-29).
+  ballStep(B, dt, gy, W) {
+    B.acc = (B.acc || 0) + dt;
+    for (; B.acc >= BALL_TICK; B.acc -= BALL_TICK) this.ballTick(B, gy, W);
+  }
+  ballTick(B, gy, W) {
+    const h = BALL_TICK / 1000;
+    B.vy += 320 * h; B.x += B.vx * h; B.y += B.vy * h;
+    if (B.y >= gy - B.r) { B.y = gy - B.r; B.vy = Math.abs(B.vy) > 25 ? -B.vy * .5 : 0; B.vx *= 1 - 1.6 * h; }
+    if (B.x - B.r < 1) { B.x = 1 + B.r; B.vx = Math.abs(B.vx) * .6; }
+    if (B.x + B.r > W - 1) { B.x = W - 1 - B.r; B.vx = -Math.abs(B.vx) * .6; }
+    if (Math.abs(B.vx) < 3 && B.vy === 0) B.vx = 0;
+  }
+  ballRest(B, gy, W) {
+    const p = {x: B.x, y: B.y, vx: B.vx, vy: B.vy, r: B.r};
+    for (let i = 0; i < 3000 && (p.vx !== 0 || p.vy !== 0); i++) this.ballTick(p, gy, W);
+    return p.x;
+  }
   actSpot(w, gap = 2) {
     const b = this.bb(), W = this.worldW;
     for (const f of [this.facing, -this.facing]) {
@@ -2352,14 +2374,11 @@ class Pet {
     if (a.kind === 'ball') {
       // A ball with gravity, bounces that lose speed, rolling friction and the scene's edges for walls.
       const B = a.ball, W = this.worldW;
-      B.vy += 320 * dt / 1000; B.x += B.vx * dt / 1000; B.y += B.vy * dt / 1000;
-      if (B.y >= gy - B.r) { B.y = gy - B.r; B.vy = Math.abs(B.vy) > 25 ? -B.vy * .5 : 0; B.vx *= Math.max(0, 1 - 1.6 * dt / 1000); }
-      if (B.x - B.r < 1) { B.x = 1 + B.r; B.vx = Math.abs(B.vx) * .6; }
-      if (B.x + B.r > W - 1) { B.x = W - 1 - B.r; B.vx = -Math.abs(B.vx) * .6; }
-      if (Math.abs(B.vx) < 3 && B.vy === 0) B.vx = 0;
+      this.ballStep(B, dt, gy, W);
       B.rot += B.vx * dt / 1000 / B.r;
-      const still = B.vx === 0 && B.vy === 0;
-      const dir = Math.sign(B.x - (this.x + (b.l + b.r) / 2)) || f;
+      // Rolling slowly on the ground: near enough at rest to kick it, or to call the game over. Waiting for a
+      // dead stop kept it standing for seconds before a ball that no longer seemed to move.
+      const settled = B.vy === 0 && Math.abs(B.vx) < 10, still = B.vx === 0 && B.vy === 0;
       a.pt += dt;
       if (a.phase === 'kick') {
         // Wind up, kick: the third kick goes high, and then it watches the ball come to rest.
@@ -2381,18 +2400,39 @@ class Pet {
         if (a.pt >= 500) { if (a.thrown) this.beHappy(a.say); this.enter('hop', {h: this.hopH * 1.1, dur: 520}); }
         return;
       }
-      if (this.t > 15000 || (a.kicks >= 3 && still && a.pt > 400)) { a.phase = 'end'; a.pt = 0; return; }
-      // Run after it: stop with its front just behind the ball, then kick once it lies still.
-      const tx = dir > 0 ? B.x - B.r - 1 - b.r : B.x + B.r + 1 - b.l;
-      const goal = Math.max(-b.l + 2, Math.min(W - b.r - 2, tx)), gap = goal - this.x;
+      if (this.t > 15000 || (a.kicks >= 3 && settled && a.pt > 400)) { a.phase = 'end'; a.pt = 0; return; }
+      // Run to where the ball will come to rest and stand with its front just behind it, then kick the ball
+      // once it has rolled up. Following where the ball was made it stop and start on every frame while the
+      // ball rolled slowly on, and turn about whenever the ball flew over it (2026-11-29).
+      const rest = this.ballRest(B, gy, W), cx = this.x + (b.l + b.r) / 2, lo = -b.l + 2, hi = W - b.r - 2;
+      // The side it stands on: kept until the spot is clearly past it, or there is no room there by a wall.
+      if (!a.side || (Math.sign(rest - cx) === -a.side && Math.abs(rest - cx) > 6)) a.side = Math.sign(rest - cx) || f;
+      const spot = side => side > 0 ? rest - B.r - 1 - b.r : rest + B.r + 1 - b.l;
+      if (spot(a.side) < lo || spot(a.side) > hi) a.side = -a.side;
+      const goal = Math.max(lo, Math.min(hi, spot(a.side))), gap = goal - this.x;
+      // The spot holds until the next kick (the ball's path is fixed), so it runs there once and stays.
+      // A few pixels it shuffles, standing. Making room for a ball coming back to it, it steps back still
+      // facing the ball; it turns its back on the ball only for a real run (turning away and straight back
+      // looked like shaking its head).
       if (Math.abs(gap) > 1) {
-        this.facing = Math.sign(gap);
+        if (!a.running) { a.running = true; a.runT = 0; a.shuffle = true; }
+        if (Math.abs(gap) > 6) a.shuffle = false;
+        if (Math.abs(gap) > (Math.sign(gap) === a.side ? 6 : 16)) this.facing = Math.sign(gap);
+        a.runT += dt;
         this.x += Math.sign(gap) * Math.min(this.speed * 1.4 * dt / 1000, Math.abs(gap));
-        const ph = (this.t % 300) / 300, lift = Math.sin(Math.PI * ph);
-        this.y = 1.6 * lift; this.sy = 1 - .035 * (1 - lift); this.sx = 1 / this.sy; this.sway = -1.6; this.breath = .02;
+        if (a.shuffle) idleBreath();
+        else {
+          const ph = (a.runT % 300) / 300, lift = Math.sin(Math.PI * ph);
+          this.y = 1.6 * lift; this.sy = 1 - .035 * (1 - lift); this.sx = 1 / this.sy; this.sway = -1.6; this.breath = .02;
+        }
       } else {
+        a.running = false; this.facing = a.side;
         idleBreath();
-        if (still && a.kicks < 3 && a.pt > 250) { this.facing = dir; a.phase = 'kick'; a.pt = 0; }
+        // Kick a settled ball lying at its front (a moving one goes on rolling into its spot first).
+        const foot = a.side > 0 ? this.x + b.r + 1 + B.r : this.x + b.l - 1 - B.r;
+        // A ball at a dead stop it kicks from where it stands, as before (a wall may leave no room at the ball).
+        const reach = Math.abs(B.x - foot) <= 2 || still;
+        if (settled && reach && a.kicks < 3 && a.pt > 250) { a.phase = 'kick'; a.pt = 0; }
       }
       return;
     }
