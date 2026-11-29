@@ -89,7 +89,9 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
 - **Scene:** the Digimon walks, sleeps and attacks bugs with its signature move. Big bugs take
   three hits. It looks sick while a usage limit is full and sleepy late at night. Now and then it
   washes up, cooks and eats, climbs a little wall, naps with a nose bubble, kicks a ball around, or
-  types on a tiny laptop while your coding agent works.
+  types on a tiny laptop while your coding agent works. Each move has its own shape (a punch, a kick, a
+  charge, a sword cut, a thrust, a flame breath, rapid fire, a bomb, an arrow and more) and colors, and
+  twenty famous Ultimates' moves have effects of their own, from the charge to the hit.
 - **Dex:** every line by stage. Digimon you have raised are shown; the rest are silhouettes, with
   hints for hidden forms, Digimentals and the Jogress partners of merge-only forms. Search by name,
   filter and sort across all lines.
@@ -108,9 +110,13 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   number and your Digimon.
 - **Today:** every day has a fortune (clear, bug swarm, fighting spirit, busy day, meteor shower), and
   visiting Digimon drop by. Most come from your dex; one in a hundred is a Digimon you have never seen,
-  which then stays in the dex as "met". Visitors add surprise points. Each day you code adds a stamp;
+  which then stays in the dex as "met". Visitors add surprise points, spent in the shop. Each day you code adds a stamp;
   seven bring a very rare Digimon you have never seen, at once. Luck does not grow with usage and cannot
   be rerolled.
+- **Shop:** spend surprise points on an evolution charm (the next evolution leans toward the attribute you
+  pick) and decorations (four popover backdrops, four props). Try a decoration on in the scene before buying;
+  bought ones can be put away and taken out again, and the prop can stay off the desktop pet. Digimental
+  fragments and golden Digimentals are traded here too. Nothing is drawn by chance.
 - **Saves:** automatic backups (at launch and every 12 hours, newest 10 kept), and export / import to
   move your Digimon to another Mac.
 - **Growth speed:** 0.5×, 1×, 1.5×, 2× or 5× in Settings; a stage already full at the new speed evolves at once.
