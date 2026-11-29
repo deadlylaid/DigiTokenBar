@@ -28,6 +28,12 @@
   디지몬·저장 상태, 소유자가 한 말의 그대로 인용, 이 Mac의 경로를 적지 않는다. 근거가 필요하면 가정한 예로 쓴다
   (경로는 `RepositoryPrivacyTests` 가 막는다).
 
+## main 에 올린 뒤 CI 확인
+
+main 푸시가 CI 를 시작하지 않은 적이 있다(2026-11-23~29, `docs/reference/defect-log.md`). main 은 작업 브랜치와 따로
+올리고(`git push origin main`), 올린 뒤 `scripts/ensure-ci.sh` 로 그 커밋의 CI 실행을 확인한다(없으면 손으로 시작한다).
+`release.sh` 는 스스로 부른다.
+
 ## PR 작성
 
 PR 생성·준비·갱신 시 `.agents/skills/prepare-pr/SKILL.md`를 사용한다. 개인 PR skill의

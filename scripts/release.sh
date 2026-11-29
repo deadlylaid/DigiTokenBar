@@ -213,6 +213,8 @@ else
   git commit -q -m "$COMMIT_MESSAGE"
 fi
 git push -q origin main
+# A push to main has not always started CI (2026-11-23..29); make sure this commit gets its run.
+./scripts/ensure-ci.sh "$(git rev-parse HEAD)" || echo "  ⚠ CI 실행 확인 실패 — Actions 탭을 확인하세요"
 
 echo "▶ 7/8 GitHub Release v$VERSION"
 gh release create "v$VERSION" "$ZIP" --repo "$REPO" \
