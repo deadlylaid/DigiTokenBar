@@ -65,7 +65,8 @@ final class DigimonSceneBattleTests: XCTestCase {
 
     /// The three shapes added for punches, beams and lightning fly and land in a battle.
     func testMeleeBeamAndElectricMovesFlyAndLand() async throws {
-        let punchVsBolt = try await battle(me: "vmon", foe: "kabuterimon")
+        // Tentomon: a plain bolt (Kabuterimon's move became a signature orb in step 23).
+        let punchVsBolt = try await battle(me: "vmon", foe: "tentomon")
         XCTAssertEqual(Set(punchVsBolt["shots"] as? [String] ?? []), ["me:melee", "foe:electric"])
         XCTAssertTrue((punchVsBolt["booms"] as? [String] ?? []).contains("melee"), "a punch lands as an impact star")
         XCTAssertEqual(punchVsBolt["held"] as? [String], ["electric"], "a bolt stays a moment where it struck")

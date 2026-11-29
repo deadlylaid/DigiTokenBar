@@ -288,7 +288,11 @@ MOVE_VARY = {("melee", "punch"): ("combo",), ("melee", "kick"): ("combo",), ("cl
 # Signature moves drawn as their own effect (the scene's SIGS; DigimonDexTests keeps the two equal).
 MOVE_SIGNATURES = ("cocytus", "garurucannon", "royalsaber", "sevenheavens", "starlight", "gigablaster", "thornwhip",
                    "positron", "trumpsword", "infinitycannon", "ultimatestream", "izuna", "gloriousburst", "hellhowling",
-                   "holyflame", "plasmashot", "graydalpha", "solblaster", "darknessclaw", "nightmareraid")
+                   "holyflame", "plasmashot", "graydalpha", "solblaster", "darknessclaw", "nightmareraid",
+                   # Step 23: famous Adults' and Perfects' moves.
+                   "megaflame", "foxfire", "meteorwing", "electroshocker", "needlespray", "harpoontorpedo", "heavensknuckle",
+                   "catpunch", "onibidama", "beastking", "gigadestroyer", "kaisernail", "shadowwing", "flowercannon",
+                   "hammerspark", "celestialarrow", "heavensgate", "oblivionbird", "nightraid", "loveserenade")
 
 
 def write_moves(keys):

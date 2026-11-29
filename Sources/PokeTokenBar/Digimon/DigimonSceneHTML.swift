@@ -339,6 +339,27 @@ const SIGS = {
   solblaster: {pal: ['#ffffff', '#ffe27a', '#ff7a1a'], charge: 'above', time: [600, 140, 420], from: 'above', shot: 'sun', r: 7, boom: 'sunflare', flash: .4, shake: 180},
   darknessclaw: {pal: ['#e6d6ff', '#7a4ab0', '#1f1a2b'], shot: 'darkclaw', boom: 'claw5'},
   nightmareraid: {pal: ['#ff5a6a', '#4d4560', '#1f1a2b'], volley: [3, 60], spread: 7, shot: 'bat', boom: 'scatter'},
+  // Step 23: famous Adults' and Perfects' moves, seen far more often while raising.
+  megaflame: {pal: ['#fff6c2', '#ffb53b', '#e8461e'], charge: 'mouth', time: [460, 140, 420], shot: 'orb', r: 6, boom: 'bigburst', flash: .2},
+  foxfire: {pal: ['#eaffff', '#79d6ff', '#2a6fe0'], charge: 'mouth', time: [420, 200, 420], shot: 'stream', head: true, boom: 'bigburst', linger: true},
+  meteorwing: {pal: ['#fff6c2', '#ffb53b', '#e8461e'], from: 'above', volley: [4, 80], spread: 6, shot: 'orb', r: 3.4, boom: 'bigburst'},
+  electroshocker: {pal: ['#ffffff', '#fff27a', '#3ac8ff'], charge: 'arm', time: [460, 160, 420], shot: 'orb', r: 4.5, zap: true, boom: 'shock', flash: .2},
+  needlespray: {pal: ['#ffffff', '#b7e35a', '#3f7a2a'], volley: [6, 40], spread: 3, shot: 'needle', boom: 'stuck'},
+  harpoontorpedo: {pal: ['#ffffff', '#d5dae2', '#6e7480'], shot: 'torpedo', boom: 'bigburst', shake: 160},
+  heavensknuckle: {pal: ['#fffbe0', '#ffd84a', '#c98f12'], charge: 'arm', time: [420, 170, 420], shot: 'fist', boom: 'holy', flash: .25},
+  catpunch: {pal: ['#ffffff', '#ffb3cf', '#c95b86'], volley: [3, 70], spread: 4, shot: 'paw', boom: 'pawprint'},
+  onibidama: {pal: ['#eaffff', '#79d6ff', '#2a6fe0'], volley: [3, 90], spread: 5, shot: 'wisp', boom: 'spiritfire'},
+  beastking: {pal: ['#fff3c4', '#ff9a2a', '#c9541a'], charge: 'arm', time: [420, 160, 420], shot: 'lion', boom: 'bigburst', flash: .2},
+  gigadestroyer: {pal: ['#fff3c4', '#ffb53b', '#e0452c'], volley: [2, 120], spread: 4, shot: 'shell', r: 4.5, boom: 'bigburst', shake: 220},
+  kaisernail: {pal: ['#e6f6ff', '#79c6ff', '#1f4f9a'], shot: 'darkclaw', boom: 'claw5'},
+  shadowwing: {pal: ['#fff6c2', '#ff8a2a', '#c92a1a'], shot: 'bird', boom: 'bigburst', flash: .2},
+  flowercannon: {pal: ['#ffffff', '#9ff0a8', '#2f9e5a'], charge: 'arm', time: [460, 200, 420], shot: 'widebeam', boom: 'petals', linger: true},
+  hammerspark: {pal: ['#ffffff', '#c8ccd4', '#6e7480'], shot: 'hammer', boom: 'shock', shake: 240},
+  celestialarrow: {pal: ['#ffffff', '#fff3c0', '#e6b84a'], charge: 'arm', time: [440, 140, 420], shot: 'lightarrow', boom: 'holy', flash: .25},
+  heavensgate: {pal: ['#ffffff', '#fff3c0', '#e6b84a'], charge: 'circle', time: [560, 160, 420], shot: 'glint', boom: 'gate', flash: .3},
+  oblivionbird: {pal: ['#ffb08a', '#5a3a6a', '#1f1a2b'], shot: 'bird', boom: 'bigburst', shake: 220},
+  nightraid: {pal: ['#ff5a6a', '#6a3a5a', '#2a1a2b'], volley: [6, 45], spread: 4, shot: 'bat', scale: 1, boom: 'scatter'},
+  loveserenade: {pal: ['#ffffff', '#ff9fc8', '#e0457a'], shot: 'serenade', boom: 'hearts'},
 };
 const sigOf = s => (s && s.sig && SIGS[s.sig]) || null;
 // How a hit target reacts (step 23), from the move's element: burn (soot, smoke and embers), freeze (iced over,
@@ -346,7 +367,10 @@ const sigOf = s => (s && s.sig && SIGS[s.sig]) || null;
 const SIG_REACT = {cocytus: 'freeze', garurucannon: 'freeze', royalsaber: 'shine', sevenheavens: 'shine', starlight: 'burn',
                    gigablaster: 'shock', thornwhip: 'poison', positron: 'burn', infinitycannon: 'burn', ultimatestream: 'wet',
                    izuna: 'shine', gloriousburst: 'burn', hellhowling: 'gloom', holyflame: 'shine', plasmashot: 'shock',
-                   graydalpha: 'shine', solblaster: 'burn', darknessclaw: 'gloom', nightmareraid: 'gloom'};
+                   graydalpha: 'shine', solblaster: 'burn', darknessclaw: 'gloom', nightmareraid: 'gloom',
+                   megaflame: 'burn', foxfire: 'burn', meteorwing: 'burn', electroshocker: 'shock', harpoontorpedo: 'wet',
+                   heavensknuckle: 'shine', onibidama: 'burn', beastking: 'burn', gigadestroyer: 'burn', shadowwing: 'burn',
+                   hammerspark: 'shock', celestialarrow: 'shine', heavensgate: 'shine', oblivionbird: 'gloom', nightraid: 'gloom'};
 const REACT_LIFE = 950;
 function elementOf(s) {
   if (s.sig) return SIG_REACT[s.sig] || null;
@@ -544,7 +568,8 @@ class Pet {
       pal = G.pal;
       if (G.r) r = G.r * z;
       speed = {stream: 300, orb: 210, lance: 420, star: 170, vine: 230, widebeam: 480, sword: 320, shell: 230, helixbeam: 440,
-               fox: 170, sun: 100, roar: 180, greatsword: 270, darkclaw: 210, bat: 150}[G.shot] || speed;
+               fox: 170, sun: 100, roar: 180, greatsword: 270, darkclaw: 210, bat: 150, needle: 340, torpedo: 200, fist: 260,
+               paw: 280, wisp: 150, lion: 220, bird: 200, hammer: 220, lightarrow: 420, glint: 420, serenade: 140}[G.shot] || speed;
       const cnt = G.volley ? G.volley[0] : 1, k = n - (cnt - 1) / 2;
       if (G.from === 'above') { mx = x + (b.l + b.r) / 2 + f * 4; my = Math.max(r + 1, gy - h - r - 2 * z) + k * (G.spread || 0) * z; }
       else if (G.from === 'halo') {
@@ -632,7 +657,7 @@ class Pet {
       ? {y: this.ground() - (body.b - body.t) * .48, rx: (body.r - body.l) * .42, gap: (body.b - body.t) * .17} : {};
     const big = s.form === 'bomb' || isShell(s);
     const formLife = G ? {iceblock: 950, bigburst: 700, cross: 460, holy: 520, starburst: 620, shock: 400, petals: 850, stuck: 440,
-                          spiritfire: 620, sunflare: 720, claw5: 540, scatter: 620}[G.boom]
+                          spiritfire: 620, sunflare: 720, claw5: 540, scatter: 620, pawprint: 520, gate: 900, hearts: 700}[G.boom]
       : {bullets: 220, arrow: 360, spinner: 340, bite: 400, kick: 320, tackle: 440, spin: 440, slash: 380, stab: 320,
          strike: 380, blizzard: 560, pillar: 900, sound: 620, psychic: 620, nova: 700}[s.form];
     this.booms.push(Object.assign({x, y, t: 0, r: s.r * (s.kind === 'gaia' ? 1.3 : 1), pal: s.pal, kind: s.kind, form: s.form, sig: s.sig, n: s.n, tilt: s.tilt || 0,
@@ -1584,6 +1609,13 @@ class Pet {
     switch (G.shot) {
       case 'stream': {
         this.drawStream(c, s, z);
+        if (G.head) {
+          // A blazing head on the flame (Fox Fire's blue blast).
+          const r = s.r * (1.5 + Math.sin(s.t / 35) * .12);
+          c.globalAlpha = fade; this.pixBall(c, s.x, s.y, r, pal[2]); this.pixBall(c, s.x, s.y, r * .68, pal[1]); this.pixBall(c, s.x, s.y, r * .32, pal[0]);
+          for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + s.t / 50; c.fillStyle = pal[1]; c.fillRect(Math.round(s.x + Math.cos(a) * r * 1.2), Math.round(s.y + Math.sin(a) * r * 1.2), T, T); }
+          c.globalAlpha = 1;
+        }
         const dx = s.x - s.ox, dy = s.y - s.oy, len = Math.hypot(dx, dy) || 1;
         c.globalAlpha = fade;
         for (let i = 6 * z; i < len; i += 7 * z) {
@@ -1724,8 +1756,94 @@ class Pet {
         return true;
       }
       case 'bat': {
-        this.drawFlier(c, x, y + Math.sin(s.t / 60 + (s.n || 0)) * 2 * z, Math.floor(s.t / 80) % 2, pal, z * 1.6);
+        this.drawFlier(c, x, y + Math.sin(s.t / 60 + (s.n || 0)) * 2 * z, Math.floor(s.t / 80) % 2, pal, z * (G.scale || 1.6));
         c.fillStyle = pal[0]; c.fillRect(Math.round(x + dir * z), Math.round(y - z), T, T);
+        return true;
+      }
+      case 'needle': case 'lightarrow': {
+        // A needle, or an arrow of light with a glow, point first.
+        const L = Math.round((G.shot === 'needle' ? 7 : 12) * z);
+        c.save(); c.translate(x, y); c.rotate(Math.atan2(s.vy, s.vx));
+        if (G.shot === 'lightarrow') { c.globalAlpha = .45; c.fillStyle = pal[1]; c.fillRect(-L, -2 * T, L + 2 * T, 4 * T); c.globalAlpha = 1; }
+        // The deep color for the shaft: a pale one vanishes on a light sky.
+        c.fillStyle = pal[2]; c.fillRect(-L, -Math.floor(T / 2), L, T);
+        c.fillStyle = G.shot === 'needle' ? pal[1] : pal[0]; c.fillRect(0, -T, 2 * T, 2 * T);
+        if (G.shot === 'lightarrow') { c.fillStyle = pal[1]; c.fillRect(-L, -2 * T, 2 * T, T); c.fillRect(-L, T, 2 * T, T); }
+        c.restore();
+        return true;
+      }
+      case 'torpedo': {
+        // A horn-tipped torpedo, bubbles left behind.
+        const L = Math.round(10 * z), H = Math.max(2, Math.round(3 * z));
+        c.save(); c.translate(x, y); c.rotate(Math.atan2(s.vy, s.vx));
+        c.fillStyle = pal[2]; c.fillRect(-L / 2, -H / 2 - T, L, H + 2 * T);
+        c.fillStyle = pal[1]; c.fillRect(-L / 2, -H / 2, L, H);
+        c.fillStyle = pal[0]; for (let i = 0; i < 4 * z; i++) c.fillRect(L / 2 + i, -Math.max(1, (4 * z - i) / 3), 1, Math.max(1, (4 * z - i) / 1.5));
+        c.fillStyle = pal[2]; c.fillRect(-L / 2 - 2 * T, -H, 2 * T, 2 * H);
+        c.restore();
+        for (let k = 1; k <= 3; k++) { c.fillStyle = '#c9f0ff'; c.fillRect(Math.round(x + back * (k * 4 + 4) * z), Math.round(y + Math.sin(s.t / 50 + k) * 2 * z), T, T); }
+        return true;
+      }
+      case 'fist': {
+        // A big fist of golden light.
+        const P = wpx(1.8, z), w = FIST[0].length * P, h = FIST.length * P, col = {o: pal[2], f: pal[1], k: pal[2], h: pal[0]};
+        c.globalAlpha = .35; this.pixBall(c, x, y, w * .8, pal[1]); c.globalAlpha = 1;
+        FIST.forEach((row, r) => [...row].forEach((v, k) => { if (v !== '.') { c.fillStyle = col[v]; c.fillRect(Math.round(x - w / 2 + (dir > 0 ? k : row.length - 1 - k) * P), Math.round(y - h / 2 + r * P), P, P); } }));
+        return true;
+      }
+      case 'paw': {
+        // A cat's paw: a pad and four toes.
+        this.pixBall(c, x, y + z, 2.4 * z, pal[1]); this.pixBall(c, x, y + z, 1.4 * z, pal[0]);
+        for (let k = 0; k < 4; k++) { const a = -2.4 + k * .55; this.pixBall(c, x + Math.cos(a) * 3.6 * z, y + z + Math.sin(a) * 3.6 * z, z, pal[2]); }
+        return true;
+      }
+      case 'wisp': {
+        // A will-o'-wisp: a teardrop flame with its tip flickering upward.
+        const fl = Math.sin(s.t / 40 + (s.n || 0)) * z;
+        this.pixBall(c, x, y, 2.8 * z, pal[2]); this.pixBall(c, x + fl * .5, y - 2.5 * z, 1.9 * z, pal[2]); this.pixBall(c, x + fl, y - 4.4 * z, z, pal[1]);
+        this.pixBall(c, x, y, 1.8 * z, pal[1]); this.pixBall(c, x, y + .3 * z, .9 * z, pal[0]);
+        return true;
+      }
+      case 'lion': {
+        // A lion's head of fighting spirit: a mane of spikes round a glowing face.
+        const R = 5 * z;
+        for (let k = 0; k < 12; k++) { const a = k * TAU / 12 + Math.sin(s.t / 80) * .1; this.pixLine(c, x + Math.cos(a) * R * .8, y + Math.sin(a) * R * .8, x + Math.cos(a) * R * 1.45, y + Math.sin(a) * R * 1.45, wpx(1.5, z), pal[2]); }
+        this.pixBall(c, x, y, R, pal[1]); this.pixBall(c, x + dir * z, y + z, R * .5, pal[0]);
+        c.fillStyle = '#3a2018'; c.fillRect(Math.round(x + dir * 2 * z), Math.round(y - 1.5 * z), T, T); c.fillRect(Math.round(x + dir * 2 * z - 2.4 * z), Math.round(y - 1.5 * z), T, T);
+        return true;
+      }
+      case 'bird': {
+        // A bird of flame (or of darkness) beating its wings, a streak of tail behind.
+        z *= 1.35;   // a bird reads as a bird only a little bigger than other shots
+        const flap = Math.sin(s.t / 55) * 4 * z;
+        for (let k = 1; k <= 5; k++) this.pixBall(c, x + back * k * 2 * z, y + Math.sin(k + s.t / 70) * z, (2.2 - k * .3) * z, k % 2 ? pal[1] : pal[2]);
+        this.pixLine(c, x, y, x + back * 2 * z, y - 6 * z - flap, wpx(2, z), pal[2]); this.pixLine(c, x, y, x + back * 2 * z, y + 6 * z + flap * .3, wpx(2, z), pal[2]);
+        this.pixLine(c, x, y, x + back * z, y - 5 * z - flap * .8, T, pal[1]);
+        this.pixBall(c, x, y, 2 * z, pal[1]); this.pixBall(c, x + dir * 2 * z, y - z, 1.2 * z, pal[0]);
+        return true;
+      }
+      case 'hammer': {
+        // A great hammer tumbling end over end.
+        c.save(); c.translate(x, y); c.rotate(s.t / 45 * dir);
+        c.fillStyle = '#8a5a2b'; c.fillRect(-T, -6 * z, 2 * T, 9 * z);
+        c.fillStyle = pal[2]; c.fillRect(-3.5 * z, -8 * z, 7 * z, 4 * z);
+        c.fillStyle = pal[1]; c.fillRect(-3 * z, -7.5 * z, 6 * z, 3 * z);
+        c.fillStyle = pal[0]; c.fillRect(-3 * z, -7.5 * z, 6 * z, T);
+        c.restore();
+        return true;
+      }
+      case 'glint': {
+        c.fillStyle = pal[0]; c.fillRect(x - 2 * T, y, 5 * T, T); c.fillRect(x, y - 2 * T, T, 5 * T);
+        return true;
+      }
+      case 'serenade': {
+        // Notes and hearts drifting together.
+        const P = wpx(1.4, z);
+        for (let k = 0; k < 4; k++) {
+          const nx = x - dir * k * 5 * z, ny = y + Math.sin(s.t / 90 + k * 1.7) * 3 * z - 2 * z;
+          if (k % 2) this.drawHeart(c, nx, ny, pal, wpx(1, z));
+          else NOTE.forEach((row, r) => [...row].forEach((v, q) => { if (v === '#') { c.fillStyle = pal[2]; c.fillRect(Math.round(nx + q * P), Math.round(ny + r * P), P, P); } }));
+        }
         return true;
       }
     }
@@ -1822,7 +1940,8 @@ class Pet {
         // The thorny vine winds round the target and tightens, then rose petals scatter.
         const squeeze = 1 - .25 * Math.min(1, bp * 3), rx0 = b.rx || 9 * z, gap = b.gap || 5 * z;
         c.globalAlpha = bp < .6 ? 1 : Math.max(0, (1 - bp) / .4);
-        for (let k = -1; k <= 1; k++) {
+        // Only a whip winds round the target first (the flower cannon's petals just scatter).
+        if (G.shot === 'vine') for (let k = -1; k <= 1; k++) {
           const rx = (rx0 - Math.abs(k) * rx0 * .2) * squeeze, ry = Math.max(2.2, rx0 * .18), cy = y + k * gap;
           for (let a = 0; a < TAU; a += Math.min(.2, 1.2 / rx)) {
             c.fillStyle = Math.sin(a) > 0 ? pal[2] : '#1f4f28'; c.fillRect(Math.round(x + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), T, T);
@@ -1865,6 +1984,33 @@ class Pet {
           this.pixLine(c, x0, y - 10 * z, x0 + 6 * z, y + 10 * z, W + T, pal[2]);
           this.pixLine(c, x0, y - 10 * z, x0 + 6 * z, y + 10 * z, T, pal[0]);
         }
+        c.globalAlpha = 1;
+        return true;
+      }
+      case 'pawprint': {
+        // A paw print stamped on the target.
+        c.globalAlpha = fade;
+        const g = Math.min(1, bp * 4);
+        this.pixBall(c, x, y + 2 * z, 3.4 * z * g, pal[1]);
+        for (let k = 0; k < 4; k++) { const a = -2.4 + k * .55; this.pixBall(c, x + Math.cos(a) * 5 * z * g, y + 2 * z + Math.sin(a) * 5 * z * g, 1.4 * z * g, pal[2]); }
+        c.globalAlpha = 1;
+        return true;
+      }
+      case 'gate': {
+        // The gate of heaven opening over the target: a golden arch, light pouring out of it.
+        const g = Math.min(1, bp / .3), W = 12 * z, H = 18 * z * g, top = y + 6 * z - H;
+        c.globalAlpha = fade * .5; c.fillStyle = pal[0]; c.fillRect(Math.round(x - W / 2 + 2 * z), Math.round(top + 2 * z), Math.round(W - 4 * z), Math.round(Math.max(0, H - 2 * z)));
+        c.globalAlpha = fade;
+        c.fillStyle = pal[2];
+        c.fillRect(Math.round(x - W / 2), Math.round(top), wpx(2, z), Math.round(H)); c.fillRect(Math.round(x + W / 2 - wpx(2, z)), Math.round(top), wpx(2, z), Math.round(H));
+        for (let a = Math.PI; a <= TAU; a += .1) c.fillRect(Math.round(x + Math.cos(a) * W / 2), Math.round(top + Math.sin(a) * W / 3), wpx(2, z), wpx(2, z));
+        for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * .35, L = (6 + 10 * bp) * z; this.pixLine(c, x, top + H * .4, x + Math.cos(a) * L, top + H * .4 + Math.sin(a) * L, T, pal[1]); }
+        c.globalAlpha = 1;
+        return true;
+      }
+      case 'hearts': {
+        c.globalAlpha = fade;
+        for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + .4, d = (2 + bp * 14) * z; this.drawHeart(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .7 - bp * 6 * z, pal, wpx(1, z)); }
         c.globalAlpha = 1;
         return true;
       }

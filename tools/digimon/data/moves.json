@@ -11,12 +11,14 @@
   "greymon": {
    "ko": "메가파이어",
    "en": "Mega Flame",
-   "kind": "fire"
+   "kind": "fire",
+   "sig": "megaflame"
   },
   "metalgreymon": {
    "ko": "기가 디스트로이어",
    "en": "Giga Destroyer",
-   "kind": "missile"
+   "kind": "missile",
+   "sig": "gigadestroyer"
   },
   "wargreymon": {
    "ko": "가이아 포스",
@@ -35,13 +37,15 @@
    "en": "Fox Fire",
    "kind": "fire",
    "form": "breath",
-   "tint": "blue"
+   "tint": "blue",
+   "sig": "foxfire"
   },
   "weregarurumon": {
    "ko": "카이저 네일",
    "en": "Kaiser Nail",
    "kind": "claw",
-   "vary": "combo"
+   "vary": "combo",
+   "sig": "kaisernail"
   },
   "metalgarurumon": {
    "ko": "코큐토스 브레스",
@@ -226,7 +230,8 @@
    "ko": "메테오 윙",
    "en": "Meteor Wing",
    "kind": "fire",
-   "form": "meteor"
+   "form": "meteor",
+   "sig": "meteorwing"
   },
   "pidmon": {
    "ko": "파이어 페더",
@@ -251,7 +256,8 @@
    "ko": "섀도 윙",
    "en": "Shadow Wing",
    "kind": "wind",
-   "tint": "black"
+   "tint": "black",
+   "sig": "shadowwing"
   },
   "arkhaiangemon": {
    "ko": "세인트 레기온",
@@ -356,7 +362,8 @@
    "ko": "전기충격",
    "en": "Mega Blaster",
    "kind": "electric",
-   "form": "orb"
+   "form": "orb",
+   "sig": "electroshocker"
   },
   "sunflowmon": {
    "ko": "태양 광선",
@@ -749,6 +756,7 @@
    "en": "Cat Punch",
    "kind": "melee",
    "form": "punch",
+   "sig": "catpunch",
    "koSpecies": "블랙가트몬 Uver."
   },
   "raijiludomon": {
@@ -1115,6 +1123,7 @@
    "kind": "melee",
    "form": "punch",
    "tint": "gold",
+   "sig": "heavensknuckle",
    "koSpecies": "엔젤몬"
   },
   "shakkoumon": {
@@ -1131,6 +1140,7 @@
    "kind": "gaia",
    "form": "nova",
    "tint": "holy",
+   "sig": "heavensgate",
    "koSpecies": "홀리엔젤몬"
   },
   "seraphimon": {
@@ -1312,6 +1322,7 @@
    "en": "Flow' Cannon",
    "kind": "fire",
    "tint": "green",
+   "sig": "flowercannon",
    "koSpecies": "릴리몬"
   },
   "blossomon": {
@@ -1500,6 +1511,7 @@
    "ko": "메가파이어",
    "en": "Mega Flame",
    "kind": "fire",
+   "sig": "megaflame",
    "koSpecies": "그레이몬(청)"
   },
   "darktyranomon": {
@@ -1539,12 +1551,14 @@
    "ko": "오블리비언 버드",
    "en": "Oblivion Bird",
    "kind": "missile",
+   "sig": "oblivionbird",
    "koSpecies": "스컬그레이몬"
   },
   "metalgreymonvirus": {
    "ko": "기가 디스트로이어",
    "en": "Giga Destroyer",
    "kind": "missile",
+   "sig": "gigadestroyer",
    "koSpecies": "메탈그레이몬(바이러스종)"
   },
   "victorygreymon": {
@@ -1839,6 +1853,7 @@
    "en": "Demon Fireball",
    "kind": "fire",
    "tint": "blue",
+   "sig": "onibidama",
    "koSpecies": "구미호몬"
   },
   "youkomon": {
@@ -2110,6 +2125,7 @@
    "ko": "뿔 날리기",
    "en": "Harpoon Vulcan",
    "kind": "missile",
+   "sig": "harpoontorpedo",
    "koSpecies": "원뿔몬"
   },
   "karatukinumemon": {
@@ -2144,6 +2160,7 @@
    "en": "Hammer Spark",
    "kind": "melee",
    "form": "punch",
+   "sig": "hammerspark",
    "koSpecies": "쥬드몬"
   },
   "anomalocarimonxantibody": {
@@ -2256,6 +2273,7 @@
    "ko": "수왕권",
    "en": "Beast King Fist",
    "kind": "fire",
+   "sig": "beastking",
    "koSpecies": "레오몬"
   },
   "madleomon": {
@@ -2371,6 +2389,7 @@
    "en": "Cat Punch",
    "kind": "melee",
    "form": "punch",
+   "sig": "catpunch",
    "koSpecies": "가트몬"
   },
   "silphymon": {
@@ -2385,6 +2404,7 @@
    "kind": "missile",
    "form": "arrow",
    "tint": "holy",
+   "sig": "celestialarrow",
    "koSpecies": "엔젤우몬"
   },
   "chimairamon": {
@@ -2736,6 +2756,7 @@
    "kind": "fire",
    "form": "breath",
    "tint": "blue",
+   "sig": "foxfire",
    "koSpecies": "가루몬(흑)"
   },
   "weregarurumonsagittariusmode": {
@@ -2770,6 +2791,7 @@
    "en": "Kaiser Nail",
    "kind": "claw",
    "vary": "combo",
+   "sig": "kaisernail",
    "koSpecies": "워가루몬(흑)"
   },
   "zdgarurumon": {
@@ -2984,6 +3006,7 @@
    "en": "Love Serenade",
    "kind": "wave",
    "form": "sound",
+   "sig": "loveserenade",
    "koSpecies": "에테몬"
   },
   "tankdramon": {
@@ -3286,6 +3309,7 @@
    "en": "Prickly Bang Bang",
    "kind": "missile",
    "form": "bullets",
+   "sig": "needlespray",
    "koSpecies": "니드몬"
   },
   "golemon": {
@@ -3424,6 +3448,7 @@
    "ko": "나이트 레이드",
    "en": "Night Raid",
    "kind": "swarm",
+   "sig": "nightraid",
    "koSpecies": "묘티스몬"
   },
   "jokermon": {
@@ -3501,6 +3526,7 @@
    "ko": "메가파이어",
    "en": "Mega Flame",
    "kind": "fire",
+   "sig": "megaflame",
    "koSpecies": "지오그레이몬"
   },
   "coredramonblue": {
@@ -3641,6 +3667,7 @@
    "en": "Cat Punch",
    "kind": "melee",
    "form": "punch",
+   "sig": "catpunch",
    "koSpecies": "가트몬(성장기)"
   },
   "agnimon": {

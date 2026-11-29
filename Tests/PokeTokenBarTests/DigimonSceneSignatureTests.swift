@@ -54,7 +54,7 @@ final class DigimonSceneSignatureTests: XCTestCase {
     func testEverySignatureLooksItsOwnGrowsAndCharges() async throws {
         try await scene { scene in
             let sigs = try await signatures(scene)
-            XCTAssertEqual(sigs.count, 20)
+            XCTAssertEqual(sigs.count, 40)
             let seen = try await json(scene, """
             (() => {
               const W = pet.worldW, rnd = Math.random, cw = pet.cv.width;

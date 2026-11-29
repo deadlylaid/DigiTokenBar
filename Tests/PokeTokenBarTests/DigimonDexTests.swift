@@ -77,7 +77,7 @@ final class DigimonDexTests: XCTestCase {
         // A signature is one the scene draws (SIGS), and every one is some move's.
         let drawn = Set(page.matches(of: /\n  (\w+): \{pal: \[/).map { String($0.output.1) })
         let signed = Set(page.matches(of: /, sig: '(\w+)'\}/).map { String($0.output.1) })
-        XCTAssertEqual(drawn.count, 20)
+        XCTAssertEqual(drawn.count, 40)
         XCTAssertEqual(signed, drawn)
     }
 
