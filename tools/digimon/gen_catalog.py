@@ -295,6 +295,29 @@ MOVE_SIGNATURES = ("cocytus", "garurucannon", "royalsaber", "sevenheavens", "sta
                    "hammerspark", "celestialarrow", "heavensgate", "oblivionbird", "nightraid", "loveserenade")
 
 
+# The most entries in one array literal of the generated catalog. The compiler type-checks an array literal
+# as one expression, so with all ~1,700 evolutions in one literal a release build took 16.5 GB in a single
+# compiler process (and a test build 19 GB). In parts of 100: 2.1 GB, and about half the build time.
+CHUNK = 100
+
+
+def emit_array(name, swift_type, entries, parts):
+    """`static let name` as the parts joined, each part a function returning at most CHUNK entries.
+
+    The parts are neither optimized nor inlined: optimizing them only costs build time (they run once), and
+    inlined they would be one huge function again. Appends the functions to `parts`; returns the property."""
+    chunks = [entries[i:i + CHUNK] for i in range(0, len(entries), CHUNK)] or [[]]
+    names = [f"{name}Part{n}" for n in range(len(chunks))]
+    for fn, chunk in zip(names, chunks):
+        parts += ["    @_optimize(none) @inline(never)",
+                  f"    private static func {fn}() -> {swift_type} {{",
+                  "        ["]
+        for entry in chunk:
+            parts += ["            " + line for line in entry]
+        parts += ["        ]", "    }", ""]
+    return [f"    static let {name}: {swift_type} = " + " + ".join(f"{fn}()" for fn in names), ""]
+
+
 def write_moves(keys):
     """The scene's move table (a JS object body, interpolated into DigimonSceneHTML.page)."""
     missing = [k for k in keys if k not in MOVES]
@@ -572,36 +595,39 @@ def main():
         "// Sprites are not bundled; only their Wikimon file names are referenced.",
         "",
         "enum DigimonCatalogData {",
-        "    static let species: [DigimonSpecies] = [",
     ]
+    # Each entry is a list of source lines (indented for the array); emit_array writes them in parts.
+    parts = []
+    rows_species = []
     for k, name, ko, level, attr, vb, color in species:
-        out.append(f"        DigimonSpecies(key: {swift_str(k)}, name: {swift_str(name)}, koreanName: {swift_str(ko)}, "
-                   f"level: .{level}, attribute: .{attr}, vbSprite: {swift_str(vb)}, colorSprite: {swift_str(color)}),")
-    out += ["    ]", "", "    static let evolutions: [DigimonEvolution] = ["]
+        rows_species.append([f"DigimonSpecies(key: {swift_str(k)}, name: {swift_str(name)}, koreanName: {swift_str(ko)}, "
+                   f"level: .{level}, attribute: .{attr}, vbSprite: {swift_str(vb)}, colorSprite: {swift_str(color)}),"])
+    out += emit_array("species", "[DigimonSpecies]", rows_species, parts)
+    rows_evolutions = []
     used = set().union(*steps_of.values())
     for (a, b) in sorted(used, key=lambda ab: (keys.index(ab[0]), keys.index(ab[1]))):
         srcs, canon, _ = evo[(a, b)]
         src = ", ".join("." + {"vb": "vitalBracelet", "dmc": "digitalMonsterColor", "dpc": "pendulumColor",
                                "chart": "digimentalChart"}[s]
                         for s in srcs)
-        out.append(f"        DigimonEvolution(from: {swift_str(a)}, to: {swift_str(b)}, sources: [{src}], canon: {str(canon).lower()}),")
-    out += ["    ]", "",
-            "    /// Named Jogress between two Ultimates: with the partner raised before, a full stage merges",
-            "    /// instead of graduating (EvolutionRules.specialJogress). Both directions are listed.",
-            "    static let specialJogress: [EvolutionRules.SpecialJogress] = ["]
-    for a, partner, b in jogress:
-        out.append(f"        .init(from: {swift_str(a)}, partner: {swift_str(partner)}, to: {swift_str(b)}),")
-    out += ["    ]", "", "    static let lines: [DigimonLine] = ["]
+        rows_evolutions.append([f"DigimonEvolution(from: {swift_str(a)}, to: {swift_str(b)}, sources: [{src}], canon: {str(canon).lower()}),"])
+    out += emit_array("evolutions", "[DigimonEvolution]", rows_evolutions, parts)
+    out += ["    /// Named Jogress between two Ultimates: with the partner raised before, a full stage merges",
+            "    /// instead of graduating (EvolutionRules.specialJogress). Both directions are listed."]
+    out += emit_array("specialJogress", "[EvolutionRules.SpecialJogress]",
+                      [[f".init(from: {swift_str(a)}, partner: {swift_str(partner)}, to: {swift_str(b)}),"]
+                       for a, partner, b in jogress], parts)
+    rows_lines = []
     step = lambda ab: swift_str(f"{ab[0]}>{ab[1]}")
     for line_id, card_name, egg, baby1, roster in lines:
         members = ", ".join(swift_str(k) for k in roster)
         order = lambda ab: (roster.index(ab[0]), roster.index(ab[1]))
         steps = ", ".join(step(ab) for ab in sorted(steps_of[line_id], key=order))
         merges = ", ".join(step(ab) for ab in sorted(merges_of[line_id], key=order))
-        out.append(f"        DigimonLine(id: {swift_str(line_id)}, card: {swift_str(card_name)}, eggColorHex: {swift_str(egg)},")
-        out.append(f"                    firstBaby: {swift_str(baby1)}, members: [{members}],")
-        out.append(f"                    steps: [{steps}],")
-        out.append(f"                    mergeSteps: [{merges}],")
+        entry = [f"DigimonLine(id: {swift_str(line_id)}, card: {swift_str(card_name)}, eggColorHex: {swift_str(egg)},",
+                 f"            firstBaby: {swift_str(baby1)}, members: [{members}],",
+                 f"            steps: [{steps}],",
+                 f"            mergeSteps: [{merges}],"]
         rows = []
         for ab in sorted(steps_of[line_id], key=order):
             for p in PARTNERS.get(line_id, {}).get(ab, []):
@@ -613,18 +639,20 @@ def main():
                 else:
                     attrs = ", ".join("." + a for a in p[2])
                     rows.append(f".init({step(ab)}, level: .{p[1]}, attributes: [{attrs}])")
-        out.append(f"                    jogress: [{', '.join(rows)}],")
+        entry.append(f"            jogress: [{', '.join(rows)}],")
         digimentals = DIGIMENTAL_STEPS.get(line_id, {})
         rows = [f"{step(ab)}: [{', '.join('.' + d for d in digimentals[ab])}]" for ab in sorted(digimentals, key=order)]
-        out.append(f"                    digimentalSteps: [{', '.join(rows) if rows else ':'}],")
+        entry.append(f"            digimentalSteps: [{', '.join(rows) if rows else ':'}],")
         conds = CONDITIONS.get(line_id, {})
         rows = []
         for ab in sorted(steps_of[line_id], key=order):
             if ab in conds and ab not in merges_of[line_id]:
                 vv, tr, bt, wr, fb = conds[ab]
                 rows.append(f".init({step(ab)}, vital: {vv}, trophies: {tr}, battles: {bt}, winRatio: {wr}, fallback: {str(fb).lower()})")
-        out.append(f"                    conditions: [{', '.join(rows)}]),")
-    out += ["    ]", "}", ""]
+        entry.append(f"            conditions: [{', '.join(rows)}]),")
+        rows_lines.append(entry)
+    out += emit_array("lines", "[DigimonLine]", rows_lines, parts)
+    out += ["    // MARK: Parts (see emit_array in tools/digimon/gen_catalog.py)", ""] + parts + ["}", ""]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(out))
     write_moves(keys)
