@@ -64,13 +64,14 @@ const moodSlow = () => S.mood === 'sick' ? .45 : S.mood === 'sleepy' ? .55 : 1;
 // Move names: Korean from the official Korean Digimon reference (digimon.net/reference_ko; Agumon
 // keeps 꼬마 불꽃 from its reference text and the Korean dub), English from the Japanese originals
 // (digimon.net/reference_en, or Wikimon where reference_en uses a dub name). Checked 2026-11-10.
-// The kind picks one of the drawn attack shapes; an optional tint gives the move its own colors. Species without an entry use a plain attack.
+// The kind picks one of the drawn attack shapes; an optional form a finer variant of it (FORMS), an optional
+// tint the move's own colors. Species without an entry use a plain attack.
 const MOVES = {
 \#(DigimonMovesData.js)
 };
 const moveOf = key => {
   const m = MOVES[key];
-  if (m) return {name: S.lang === 'ko' ? m.ko : m.en, kind: m.kind, tint: m.tint};
+  if (m) return {name: S.lang === 'ko' ? m.ko : m.en, kind: m.kind, tint: m.tint, form: m.form};
   return {name: S.lang === 'ko' ? '공격' : 'Attack', kind: 'fire'};
 };
 // Colors per attack shape (center -> outside)
@@ -106,6 +107,22 @@ const PAL = {
   tint_spirit: ['#ffffff', '#fff1c9', '#e6c36f'],
   tint_metal: ['#ffffff', '#c8ccd4', '#6e7480'],
   tint_leaf: ['#eaffd8', '#9fd36b', '#4e8f3a'],
+  tint_holy: ['#ffffff', '#fffbe8', '#ffd86b'],
+  tint_blue: ['#eaffff', '#79d6ff', '#2a6fe0'],
+  tint_crimson: ['#ffe0e0', '#ff5a5a', '#b3121f'],
+  tint_hell: ['#ffb08a', '#a8231a', '#2a0a0a'],
+  tint_poison: ['#f2ffd9', '#a6e35a', '#5e8f2a'],
+  tint_violet: ['#ffffff', '#d4b8ff', '#7a4ae0'],
+  tint_gold: ['#fffbe0', '#ffd84a', '#c98f12'],
+  tint_frost: ['#ffffff', '#e8f8ff', '#9fd2f0'],
+  tint_green: ['#f0fff2', '#7cf29a', '#1f9e5a'],
+  tint_aqua: ['#f0ffff', '#7ee8f0', '#1aa0b8'],
+  tint_lava: ['#fff0b0', '#ff7a1a', '#7a1a0a'],
+  tint_prism: ['#ffffff', '#ff9fe0', '#6ad0ff'],
+  tint_black: ['#8a8a8a', '#3a3a3a', '#0f0f0f'],
+  // Untinted arrows and spinning blades: a steel head, gold fletching, a wooden shaft; plain steel.
+  arrow: ['#c3cad6', '#d9a441', '#7a5230'],
+  spinner: ['#ffffff', '#c8ccd4', '#6e7480'],
 };
 // Fire colors for a line: its own (PAL.fire_<line>), else made from its egg color: a light core, the
 // egg color, a darker rim. A dark egg (Gabumon (Black)) is lightened so the fire still glows; a gray or
@@ -278,6 +295,17 @@ const TIMING = {fire: [240, 100, 360], missile: [260, 100, 380], gaia: [560, 120
                 gas: [260, 140, 380], wave: [240, 140, 380], wind: [260, 160, 380], water: [260, 180, 380],
                 light: [300, 140, 380], swarm: [280, 140, 380], heart: [220, 140, 380], quake: [300, 160, 420],
                 poop: [260, 120, 380]};
+// Finer forms of the four crowded shapes (`form` in the move data). A form keeps its shape's timing and
+// rules (a missed melee form is gone, a claw form flies on) and draws its own projectile, impact and pose.
+const FORMS = {melee: ['punch', 'kick', 'tackle', 'bite', 'spin'], claw: ['slash', 'stab'], fire: ['breath'],
+               missile: ['bullets', 'bomb', 'cannon', 'arrow', 'spinner']};
+// A flame breath is drawn whole from the mouth to its tip, and lingers a moment on a hit like a beam.
+const lingers = s => s.kind === 'beam' || s.kind === 'electric' || s.kind === 'water' || s.form === 'breath';
+// Rapid fire: shots after the first leave this far apart (ms).
+const BULLETS = 5, BULLET_GAP = 55;
+// A fist, drawn in code: knuckles forward (the rows' right end), a thumb along the bottom.
+// o outline, f fist, k knuckle crease, h highlight.
+const FIST = ['.oooooo.', 'ohhfkfko', 'offfkfko', 'offfkfko', 'ofoooooo', '.offffo.', '..oooo..'];
 // Bug enemy drawn in code (11x8, two leg frames)
 const BUG = [[
   "...k...k...",
@@ -379,11 +407,11 @@ class Pet {
     if (this.bug && !this.bug.dead) this.facing = (this.bug.x + 5) < (this.x + 32) ? -1 : 1;
     const atk = moveOf(this.key);
     this.callout = {text: atk.name + '!', t: 0, life: 1500};
-    this.enter('attack', {kind: atk.kind, name: atk.name});
+    this.enter('attack', {kind: atk.kind, name: atk.name, form: atk.form});
   }
   // One move's projectile from a Digimon at x (box b, facing f, lifted by lift). Bug attacks and
   // battles both use it, so a move looks the same everywhere.
-  shotFrom(kind, x, b, f, line, n = 0, lift = 0, lean = 0, tint = null, stage = S.stage) {
+  shotFrom(kind, x, b, f, line, n = 0, lift = 0, lean = 0, tint = null, stage = S.stage, form = null) {
     // The size follows the stage of whoever fires (a battle foe passes its own).
     const gy = this.ground() - lift, h = b.b - b.t, st = Math.max(1, stage - 2), z = sizeOf(stage);
     let mx = (f < 0 ? x + b.l : x + b.r) + lean, my = gy - h * .66;
@@ -412,27 +440,50 @@ class Pet {
     // Thrown, not fired: it falls under gravity in an arc onto its target (see lob).
     if (kind === 'poop') { my = gy - h * .6; speed = 120; r = 4 * z; pal = PAL.poop; }
     if (kind === 'quake') { mx = x + (b.l + b.r) / 2 + f * (b.r - b.l) * .45; my = gy - 2 + lift; speed = 170; r = 5 * z; pal = PAL.quake; }
-    if (tint && PAL['tint_' + tint]) pal = PAL['tint_' + tint];
-    return {kind, x: mx, y: my, ox: mx, oy: my, vx: f * speed, vy: 0, r, pal, t: 0, size: z};
+    // A form starts, flies and measures its own way (only a form of this shape counts).
+    if (!(form && FORMS[kind] && FORMS[kind].includes(form))) form = null;
+    if (form === 'bullets') { my = gy - h * (.52 - (n % 3) * .04); speed = 330; r = 1.5 * z; }
+    else if (form === 'bomb') { my = gy - h * .7; speed = 120; r = 3.5 * z; }
+    else if (form === 'cannon') { my = gy - h * .55; speed = 230; r = 4 * z; }
+    else if (form === 'arrow') { my = gy - h * .6; speed = 380; r = 2 * z; pal = PAL.arrow; }
+    else if (form === 'spinner') { my = gy - h * .55; speed = 210; r = 4 * z; pal = PAL.spinner; }
+    else if (form === 'breath') { my = gy - h * .62; speed = 300; r = 4 * z; }
+    else if (form === 'kick') my = gy - h * .3;
+    else if (form === 'tackle') { my = gy - h * .45; speed = 260; r = 7 * z; }
+    else if (form === 'bite') { my = gy - h * .6; speed = 340; }
+    else if (form === 'spin') { my = gy - h * .5; speed = 240; r = 6 * z; }
+    else if (form === 'slash') { my = gy - h * .5; speed = 230; r = 7 * z; }
+    else if (form === 'stab') { my = gy - h * .55; speed = 380; r = 3 * z; }
+    const tinted = !!(tint && PAL['tint_' + tint]);
+    if (tinted) pal = PAL['tint_' + tint];
+    return {kind, form, tinted, x: mx, y: my, ox: mx, oy: my, vx: f * speed, vy: 0, r, pal, t: 0, size: z};
   }
   fire(kind, n = 0) {
-    const s = this.shotFrom(kind, this.x, this.bb(), this.facing, S.line, n, this.y, this.lean, moveOf(this.key).tint), f = this.facing;
+    const mv = moveOf(this.key), form = mv.kind === kind ? mv.form : null, f = this.facing;
     const g = this.bug, F = this.fight;
-    if (F && F.pending) {
-      // A battle: the shot flies at the foe and lands as the app decided.
-      const fb = assets[F.foe].bb;
-      Object.assign(s, {duel: true, mine: true, hit: F.pending.hit, tx: F.fx + (fb.l + fb.r) / 2, body: fb});
-      this.aimAtBody(s);
-    } else if (g && !g.dead && Math.sign(g.x + 5 - s.x) === f && kind !== 'wind' && kind !== 'quake') {
-      s.vy = (this.ground() - 4 - s.y) / (Math.abs(g.x + 5 - s.x) / Math.abs(s.vx));
-    }
-    if (kind === 'poop' && !s.duel) {
-      // At a bug in front it comes down on the bug; with nothing to hit it lands 70 px ahead.
-      const aim = g && !g.dead && Math.sign(g.x + 5 - s.x) === f;
-      this.lob(s, aim ? g.x + 5 - s.x : f * 70, (aim ? this.ground() - 4 : this.ground() - 1) - s.y);
-    }
+    const make = i => {
+      const s = this.shotFrom(kind, this.x, this.bb(), f, S.line, i, this.y, this.lean, mv.tint, S.stage, form);
+      if (F && F.pending) {
+        // A battle: the shot flies at the foe and lands as the app decided.
+        const fb = assets[F.foe].bb;
+        Object.assign(s, {duel: true, mine: true, hit: F.pending.hit, tx: F.fx + (fb.l + fb.r) / 2, body: fb});
+        this.aimAtBody(s);
+      } else if (g && !g.dead && Math.sign(g.x + 5 - s.x) === f && kind !== 'wind' && kind !== 'quake') {
+        s.vy = (this.ground() - 4 - s.y) / (Math.abs(g.x + 5 - s.x) / Math.abs(s.vx));
+      }
+      if ((kind === 'poop' || s.form === 'bomb') && !s.duel) {
+        // At a bug in front it comes down on the bug; with nothing to hit it lands 70 px ahead.
+        const aim = g && !g.dead && Math.sign(g.x + 5 - s.x) === f;
+        this.lob(s, aim ? g.x + 5 - s.x : f * 70, (aim ? this.ground() - 4 : this.ground() - 1) - s.y);
+      }
+      return s;
+    };
+    const s = make(n);
     this.shots.push(s);
-    if (kind === 'missile') this.booms.push({x: s.x, y: s.y, t: 0, r: 2.6 * s.size, pal: PAL.missile, life: 170});   // launch flash
+    // Rapid fire: the rest of the burst waits its turn at the muzzle.
+    if (s.form === 'bullets' && n === 0) for (let i = 1; i < BULLETS; i++) { const b = make(i); b.wait = i * BULLET_GAP; this.shots.push(b); }
+    if (kind === 'missile' && !s.form) this.booms.push({x: s.x, y: s.y, t: 0, r: 2.6 * s.size, pal: PAL.missile, life: 170});   // launch flash
+    if (s.form === 'cannon') this.booms.push({x: s.x, y: s.y, t: 0, r: 3.6 * s.size, pal: PAL.tint_smoke, life: 300});   // muzzle smoke
     if (!SOFT.includes(kind)) for (let i = 0; i < Math.round(6 * s.size); i++) this.parts.push({x: s.x, y: s.y, vx: f * rand(10, 40) * s.size, vy: rand(-25, 10), t: 0, life: rand(250, 450), c: s.pal[1], s: wpx(.8, s.size)});
   }
   // In a battle a shot flies at the middle of the other Digimon's body, the way it aims at a bug.
@@ -442,7 +493,7 @@ class Pet {
     if (!s.body || s.kind === 'wind' || s.kind === 'quake') return;
     s.ty = this.ground() - (s.body.b - s.body.t) * .5;
     s.vy = (s.ty - s.y) / Math.max(.05, Math.abs(s.tx - s.x) / Math.abs(s.vx));
-    if (s.kind === 'poop') this.lob(s, s.tx - s.x, s.ty - s.y);
+    if (s.kind === 'poop' || s.form === 'bomb') this.lob(s, s.tx - s.x, s.ty - s.y);
   }
   // A thrown shot: gravity `g` and a start speed that take it `dx` ahead and `dy` lower, rising up to
   // 14 px (times its size) over the straight line on the way, less on a short throw so it never sails
@@ -457,8 +508,9 @@ class Pet {
     if (s.kind === 'electric' || s.kind === 'light') this.flash = Math.max(this.flash, .22);
     if (s.kind === 'quake') this.shake = 260;
     if ((s.size || 1) >= 1.7 && HEAVY.includes(s.kind)) this.shake = Math.max(this.shake || 0, 140);
-    if (s.kind === 'missile') {
-      const k = s.size || 1;
+    if (s.form === 'tackle' && (s.size || 1) >= 1.3) this.shake = Math.max(this.shake || 0, 180);
+    if (s.kind === 'missile' && s.form !== 'bullets' && s.form !== 'arrow' && s.form !== 'spinner') {
+      const k = (s.size || 1) * (s.form ? 1.25 : 1);   // a bomb or a cannon shell bursts bigger than a rocket
       this.flash = Math.max(this.flash, .08 * k);
       if (k >= 1.7) this.shake = Math.max(this.shake || 0, 200);   // a Perfect's or Ultimate's missile shakes the scene
       for (let i = 0; i < 8 * k; i++) { const a = rand(0, TAU), sp = rand(25, 70) * k; this.parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, t: 0, life: rand(300, 650), c: Math.random() < .5 ? '#5b616c' : '#ffb53b', s: Math.random() < .5 ? 2 : 1}); }
@@ -466,10 +518,13 @@ class Pet {
     // A binding move coils around the target instead of bursting, sized to the target's body.
     const body = s.body, coil = s.kind === 'bind' && body
       ? {y: this.ground() - (body.b - body.t) * .48, rx: (body.r - body.l) * .42, gap: (body.b - body.t) * .17} : {};
-    this.booms.push(Object.assign({x, y, t: 0, r: s.r * (s.kind === 'gaia' ? 1.3 : 1), pal: s.pal, kind: s.kind,
-                                   life: ({bind: 650, melee: 300, gas: 760, wind: 460, quake: 480, light: 440, swarm: 460, heart: 520, missile: 600, poop: 900}[s.kind]) || 320,
-                                   size: s.size || 1}, coil));
-    const z = s.size || 1, n = Math.round(12 * z);
+    const big = s.form === 'bomb' || s.form === 'cannon';
+    const formLife = {bullets: 220, arrow: 360, spinner: 340, bite: 400, kick: 320, tackle: 440, spin: 440, slash: 380, stab: 320}[s.form];
+    this.booms.push(Object.assign({x, y, t: 0, r: s.r * (s.kind === 'gaia' ? 1.3 : 1), pal: s.pal, kind: s.kind, form: s.form,
+                                   dir: Math.sign(s.vx) || 1,
+                                   life: formLife || ({bind: 650, melee: 300, gas: 760, wind: 460, quake: 480, light: 440, swarm: 460, heart: 520, missile: 600, poop: 900}[s.kind]) || 320,
+                                   size: (s.size || 1) * (big ? 1.25 : 1)}, coil));
+    const z = s.size || 1, n = Math.round((s.form === 'bullets' ? 4 : 12) * z);
     if (!['gas', 'wave', 'wind', 'heart', 'swarm'].includes(s.kind)) for (let i = 0; i < n; i++) { const a = TAU * i / n, sp = rand(20, 55) * z; this.parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 8, t: 0, life: rand(300, 600), c: s.pal[i % 3], s: Math.random() < .4 ? wpx(2, z) : wpx(1, z)}); }
   }
   // Now and then a big bug: twice the size, slower, takes three hits and counts as three.
@@ -723,14 +778,21 @@ class Pet {
         const atk = moveOf(this.key);
         F.pending = {hit: !!r.hit};
         this.callout = {text: atk.name + '!', t: 0, life: 800};
-        this.enter('attack', {kind: atk.kind, name: atk.name});
+        this.enter('attack', {kind: atk.kind, name: atk.name, form: atk.form});
       } else {
         const fb = assets[F.foe].bb, mb = this.bb();
-        const fm = moveOf(F.foe), s = this.shotFrom(fm.kind, F.fx, fb, F.dir, '', 0, 0, 0, fm.tint, F.stage);
-        Object.assign(s, {duel: true, mine: false, hit: !!r.hit, tx: this.x + (mb.l + mb.r) / 2, body: mb});
-        this.aimAtBody(s);
+        const fm = moveOf(F.foe);
+        const make = i => {
+          const sh = this.shotFrom(fm.kind, F.fx, fb, F.dir, '', i, 0, 0, fm.tint, F.stage, fm.form);
+          Object.assign(sh, {duel: true, mine: false, hit: !!r.hit, tx: this.x + (mb.l + mb.r) / 2, body: mb});
+          this.aimAtBody(sh);
+          return sh;
+        };
+        const s = make(0);
         this.shots.push(s);
-        if (fm.kind === 'missile') {
+        if (s.form === 'bullets') for (let i = 1; i < BULLETS; i++) { const b = make(i); b.wait = i * BULLET_GAP; this.shots.push(b); }
+        if (s.form === 'cannon') this.booms.push({x: s.x, y: s.y, t: 0, r: 3.6 * s.size, pal: PAL.tint_smoke, life: 300});
+        if (fm.kind === 'missile' && !s.form) {
           const s2 = this.shotFrom('missile', F.fx, fb, F.dir, '', 1, 0, 0, fm.tint, F.stage);
           Object.assign(s2, {duel: true, mine: false, hit: !!r.hit, tx: s.tx, body: mb, x: s2.x - F.dir * 14 * s2.size});
           this.aimAtBody(s2);
@@ -880,6 +942,270 @@ class Pet {
       this.starIn = rand(2500, 6500);
       this.stars.push({x: rand(this.worldW * .3, this.worldW + 10), y: rand(2, this.worldH * .3), vx: -rand(110, 160), vy: rand(35, 55), t: 0, life: rand(500, 800)});
     }
+  }
+  // ---- Move forms (finer variants of melee, claw, fire and missile) ----
+  // The pose of a form's wind-up ('charge', p 0..1) or strike ('release'); false: the shape's usual pose.
+  formPose(fm, phase, p, f) {
+    if (phase === 'charge') {
+      if (fm === 'tackle') { this.sy = 1 - .14 * p; this.sx = 1 + .08 * p; this.lean = -f * 4.5 * p; return true; }
+      if (fm === 'kick') { this.sy = 1 - .12 * p; this.lean = -f * 1.5 * p; return true; }
+      if (fm === 'stab') { this.lean = -f * 2.5 * p; this.sx = 1 + .04 * p; return true; }
+      if (fm === 'bite') { this.lean = -f * 1.5 * p; this.sy = 1 + .05 * p; return true; }
+      return false;
+    }
+    if (fm === 'tackle') {
+      // The whole body throws itself forward, kicking up dust.
+      this.lean = f * (-4.5 + 28 * Math.sin(Math.PI / 2 * p)); this.sx = 1.12; this.sy = .92;
+      if (Math.random() < .5) { const b = this.bb(); this.parts.push({x: this.x + (b.l + b.r) / 2 - f * 8, y: this.ground() - 1, vx: -f * rand(10, 30), vy: rand(-18, -6), t: 0, life: rand(250, 420), c: '#c8b48a', s: 1}); }
+      return true;
+    }
+    if (fm === 'kick') { this.lean = f * 7 * p; this.y = 4 * Math.sin(Math.PI * p); this.sx = 1.06; return true; }
+    if (fm === 'spin') { this.sx = Math.cos(TAU * p); this.lean = f * 4 * p; return true; }   // a quick turn on the spot
+    if (fm === 'bite') { this.lean = f * (-1.5 + 10 * p); this.sy = 1.05 - .1 * p; return true; }
+    if (fm === 'stab') { this.lean = f * (-2.5 + 11 * Math.sin(Math.PI / 2 * p)); this.sx = 1.06; return true; }
+    if (fm === 'slash') { this.lean = f * (-1.2 + 8 * p); this.sx = 1.1; this.sy = .95; return true; }
+    return false;
+  }
+  // Each form's own trail while it flies.
+  formTrail(s, back) {
+    const z = s.size || 1;
+    if (s.form === 'bomb' && Math.random() < .7) this.parts.push({x: s.x + rand(-1, 1), y: s.y - s.r - 1, vx: rand(-8, 8), vy: rand(-18, -6), t: 0, life: rand(150, 260), c: Math.random() < .5 ? '#ffd84a' : '#ff7a2a', s: 1});
+    if (s.form === 'cannon' && Math.random() < .6) this.parts.push({x: s.x + back * s.r, y: s.y + rand(-1, 1) * z, vx: back * rand(3, 9), vy: rand(-6, -1), t: 0, life: rand(300, 520), c: Math.random() < .5 ? '#d5d9df' : '#9aa0aa', s: wpx(1.5, z)});
+    if (s.form === 'breath') for (let i = 0; i < Math.ceil(z); i++) if (Math.random() < .7) this.parts.push({x: s.x + rand(-2, 2) * z, y: s.y + rand(-s.r, s.r) * .6, vx: s.vx * .06, vy: rand(-22, -8), t: 0, life: rand(180, 320), c: s.pal[Math.random() < .5 ? 0 : 1], s: wpx(1, z)});
+    if (s.form === 'spin' || s.form === 'slash') if (Math.random() < .4) this.parts.push({x: s.x + back * s.r * .6, y: s.y + rand(-s.r, s.r) * .6, vx: back * rand(4, 12), vy: rand(-6, 6), t: 0, life: rand(160, 280), c: s.pal[0], s: wpx(1, z)});
+  }
+  // A form's projectile. True when drawn.
+  drawFormShot(c, s, z, back) {
+    const dir = -back || 1, T = wpx(1, z), x = Math.round(s.x), y = Math.round(s.y);
+    if (s.form === 'bullets') {
+      // A short tracer pointing where it flies.
+      const L = Math.round(5 * z);
+      c.save(); c.translate(x, y); c.rotate(Math.atan2(s.vy, s.vx));
+      c.fillStyle = s.pal[2]; c.fillRect(-L, -T, L, T * 2);
+      c.fillStyle = s.pal[1]; c.fillRect(-L + T, -Math.ceil(T / 2), L, T);
+      c.fillStyle = s.pal[0]; c.fillRect(0, -Math.ceil(T / 2), T * 2, T);
+      c.restore();
+      return true;
+    }
+    if (s.form === 'bomb') {
+      // A round black bomb with a shine and a sparkling fuse (the tint colors the spark).
+      this.pixBall(c, x, y, s.r, '#2b2f38'); this.pixBall(c, x - s.r * .3, y - s.r * .3, s.r * .32, '#7a808c');
+      c.fillStyle = '#8a7a5a'; c.fillRect(x, y - Math.round(s.r) - T * 2, T, T * 2);
+      c.fillStyle = Math.floor(s.t / 60) % 2 ? s.pal[0] : s.pal[1]; c.fillRect(x - T, y - Math.round(s.r) - T * 3, T * 2, T * 2);
+      return true;
+    }
+    if (s.form === 'cannon') {
+      // A heavy shell with a short streak behind it.
+      c.fillStyle = 'rgba(160,166,176,.55)';
+      for (let k = -1; k <= 1; k++) c.fillRect(Math.round(x + back * (s.r + 2 * z) - (back < 0 ? 6 * z : 0)), y + k * Math.round(s.r * .5), Math.round(6 * z), T);
+      this.pixBall(c, x, y, s.r, s.tinted ? s.pal[2] : '#3b3f4a'); this.pixBall(c, x, y, s.r * .72, s.tinted ? s.pal[1] : '#5b616c');
+      this.pixBall(c, x - s.r * .3, y - s.r * .3, s.r * .28, s.tinted ? s.pal[0] : '#9aa0aa');
+      return true;
+    }
+    if (s.form === 'arrow') {
+      // Point first: a head, a shaft and fletching, turned along its flight.
+      const L = Math.round(11 * z);
+      c.save(); c.translate(x, y); c.rotate(Math.atan2(s.vy, s.vx));
+      c.fillStyle = s.pal[2]; c.fillRect(-L, -Math.floor(T / 2), L, T);
+      c.fillStyle = s.pal[1]; c.fillRect(-L, -T * 2, T * 3, T); c.fillRect(-L, T, T * 3, T);
+      c.fillStyle = s.pal[0];
+      for (let i = 0; i < 3; i++) c.fillRect(i * T, -Math.floor(T / 2) - (2 - i) * T, T, T * (1 + 2 * (2 - i)));   // a head that narrows to its point
+      c.restore();
+      return true;
+    }
+    if (s.form === 'spinner') {
+      // A four-bladed spinning star.
+      const a0 = s.t / 35, R = s.r + z;
+      for (let k = 0; k < 4; k++) {
+        const a = a0 + k * TAU / 4;
+        for (let i = 1; i <= R; i += .5) {
+          c.fillStyle = i > R * .7 ? s.pal[1] : s.pal[2];
+          c.fillRect(Math.round(x + Math.cos(a) * i - Math.sin(a) * i * .25), Math.round(y + Math.sin(a) * i + Math.cos(a) * i * .25), T, T);
+        }
+      }
+      this.pixBall(c, x, y, s.r * .38, s.pal[2]);
+      return true;
+    }
+    if (s.form === 'breath') {
+      // A flame stream from the mouth, widening and flickering toward its tip.
+      const dx = s.x - s.ox, dy = s.y - s.oy, len = Math.hypot(dx, dy) || 1, step = Math.max(1.5, 2 * z);
+      c.globalAlpha = s.hold !== undefined ? Math.max(0, s.hold / 220) : 1;
+      for (const layer of [[1, 2], [.68, 1], [.34, 0]]) {
+        for (let i = 0; i <= len; i += step) {
+          const k = i / len, rr = (1 + (s.r - 1) * k) * (.85 + .15 * Math.sin(i * .7 - s.t / 30)) * layer[0];
+          const wob = Math.sin(i / (5 * z) - s.t / 45) * 1.2 * z * k;
+          this.pixBall(c, s.ox + dx * k, s.oy + dy * k + wob, Math.max(.6, rr), s.pal[layer[1]]);
+        }
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (s.form === 'punch') {
+      // A fist flying knuckles first, with speed lines behind.
+      const P = Math.max(1, Math.round(1.1 * z)), w = FIST[0].length * P, h = FIST.length * P, L = Math.round(6 * z);
+      const col = {o: s.pal[2], f: s.pal[1], k: s.pal[2], h: s.pal[0]};
+      c.fillStyle = s.pal[1];
+      for (let k = -1; k <= 1; k++) c.fillRect(Math.round(x + back * (w / 2 + 2 * z + Math.abs(k) * 2 * z) - (back < 0 ? L : 0)), y + k * Math.round(2 * z), L, T);
+      FIST.forEach((row, r) => [...row].forEach((v, k) => {
+        if (v === '.') return;
+        c.fillStyle = col[v];
+        c.fillRect(Math.round(x - w / 2 + (dir > 0 ? k : row.length - 1 - k) * P), Math.round(y - h / 2 + r * P), P, P);
+      }));
+      return true;
+    }
+    if (s.form === 'kick' || s.form === 'tackle') {
+      // A crescent swoosh: low and small for a kick, tall with speed lines for a charge.
+      const R = (s.form === 'kick' ? 7 : 10) * z, TT = wpx(2, z);
+      for (let a = -1.15; a <= 1.15; a += .07 / z) {
+        const w = Math.max(1, Math.round(TT * (1 - Math.abs(a) / 1.3)));
+        c.fillStyle = Math.abs(a) < .5 ? s.pal[0] : s.pal[1];
+        c.fillRect(Math.round(x + dir * Math.cos(a) * R * .55) - (dir < 0 ? w - 1 : 0), Math.round(y + Math.sin(a) * R), w, T);
+      }
+      if (s.form === 'tackle') {
+        c.fillStyle = s.pal[2];
+        for (let k = -2; k <= 2; k++) c.fillRect(Math.round(x + back * (4 + Math.abs(k) * 2) * z - (back < 0 ? 7 * z : 0)), Math.round(y + k * 3 * z), Math.round(7 * z), T);
+      }
+      return true;
+    }
+    if (s.form === 'bite') {
+      // Two fangs snapping as they lunge: white, outlined so they show on any sky.
+      const open = (1 + Math.sin(s.t / 30)) * 1.5 * z + z, F = Math.max(3, Math.round(4 * z));
+      for (const sg of [-1, 1]) for (let r = 0; r < F; r++) {
+        const w = Math.max(1, Math.round((F - r) * .8)), yy = Math.round(y + sg * (open + F - r)) - (sg < 0 ? 1 : 0);
+        c.fillStyle = '#8a8f99'; c.fillRect(Math.round(x - w / 2) - 1, yy, w + 2, 1);
+        c.fillStyle = '#ffffff'; c.fillRect(Math.round(x - w / 2), yy, w, 1);
+      }
+      return true;
+    }
+    if (s.form === 'spin') {
+      // A whirling disc of three solid spiral arms around a bright core.
+      for (let k = 0; k < 3; k++) for (let i = 0; i < 24; i++) {
+        const a = s.t / 45 + k * TAU / 3 + i * .19, rr = i * .3 * z;
+        c.fillStyle = i < 8 ? s.pal[0] : i < 16 ? s.pal[1] : s.pal[2];
+        c.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr * .8), T, T);
+      }
+      return true;
+    }
+    if (s.form === 'slash') {
+      // One big crescent blade, thickest in the middle.
+      const R = s.r + 2 * z, TT = wpx(3, z);
+      for (let a = -1.2; a <= 1.2; a += .06 / z) {
+        const w = Math.max(1, Math.round(TT * (1 - Math.abs(a) / 1.25)));
+        const px = Math.round(x + dir * Math.cos(a) * R * .5), py = Math.round(y + Math.sin(a) * R);
+        c.fillStyle = s.pal[2]; c.fillRect(px - (dir < 0 ? w : 0) - dir * T, py, w + T, T);
+        c.fillStyle = s.pal[0]; c.fillRect(px - (dir < 0 ? w - 1 : 0), py, w, T);
+      }
+      return true;
+    }
+    if (s.form === 'stab') {
+      // A thin thrust streak with a sharp tip.
+      const L = Math.round(14 * z);
+      for (let i = 0; i < L; i++) {
+        const k = i / L, px = Math.round(x + back * i);
+        c.fillStyle = s.pal[1]; c.fillRect(px, y - Math.ceil(T * (1 - k)), 1, Math.max(1, Math.ceil(T * 2 * (1 - k))));
+        c.fillStyle = s.pal[0]; c.fillRect(px, y, 1, 1);
+      }
+      c.fillStyle = s.pal[0]; c.fillRect(x + dir * T, y, T, T);
+      return true;
+    }
+    return false;
+  }
+  // A form's impact. True when drawn; false leaves the shape's own impact (a bomb's or a shell's burst,
+  // a flame breath's fireball).
+  drawFormBoom(c, b, bp, z) {
+    const T = wpx(1, z), x = Math.round(b.x), y = Math.round(b.y), dir = b.dir || 1;
+    const fade = 1 - bp * bp;
+    if (b.form === 'bullets') {
+      c.globalAlpha = 1 - bp;
+      this.pixBall(c, x, y, (1 + 2.2 * Math.min(1, bp * 3)) * z, b.pal[1]); this.pixBall(c, x, y, (.6 + z * .8) * (1 - bp), b.pal[0]);
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'arrow' || b.form === 'stab') {
+      // Stuck in (an arrow) or run through (a thrust): a line through the target and a spark.
+      const L = Math.round((b.form === 'arrow' ? 7 : 16) * z), grow = Math.min(1, bp * 4);
+      c.globalAlpha = fade;
+      for (let i = 0; i < L * grow; i++) {
+        c.fillStyle = b.form === 'arrow' ? b.pal[2] : (i % 3 ? b.pal[1] : b.pal[0]);
+        c.fillRect(x - dir * Math.round(b.form === 'arrow' ? i : i - L * .35), y, 1, T);
+      }
+      for (let a = 0; a < 6; a++) {
+        const ang = a * TAU / 6 + .5, R = (2 + 5 * Math.min(1, bp * 2.5)) * z;
+        c.fillStyle = b.pal[1]; c.fillRect(Math.round(x + Math.cos(ang) * R), Math.round(y + Math.sin(ang) * R), T, T);
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'spinner') {
+      // Sparks flung round as the blade bites.
+      c.globalAlpha = fade;
+      for (let a = 0; a < 8; a++) {
+        const ang = a * TAU / 8 + bp * 4, R0 = 2 * z, R = (3 + 8 * Math.min(1, bp * 2)) * z;
+        for (let i = R0; i < R; i++) { c.fillStyle = i < R * .6 ? b.pal[1] : b.pal[2]; c.fillRect(Math.round(x + Math.cos(ang) * i), Math.round(y + Math.sin(ang) * i * .7), T, T); }
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'bite') {
+      // Jaws: an upper and a lower row of teeth closing on the target, then a little star.
+      const gap = (1 - Math.min(1, bp * 2.6)) * 9 * z + z, W = Math.round(14 * z), tw = Math.max(2, Math.round(3 * z));
+      c.globalAlpha = fade;
+      for (const sg of [-1, 1]) {
+        for (let i = 0; i < W; i += tw) for (let r = 0; r < tw; r++) {
+          const w = Math.max(1, tw - r * 2 + 1);
+          c.fillStyle = r === 0 ? '#c8ccd4' : '#ffffff';
+          c.fillRect(Math.round(x - W / 2 + i + (tw - w) / 2), Math.round(y + sg * (gap + tw - r)) - (sg < 0 ? 1 : 0), w, 1);
+        }
+      }
+      if (bp > .4) { const R = (2 + 6 * (bp - .4)) * z; c.fillStyle = b.pal[1]; for (let a = 0; a < 8; a++) c.fillRect(Math.round(x + Math.cos(a * TAU / 8) * R), Math.round(y + Math.sin(a * TAU / 8) * R), T, T); }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'kick' || b.form === 'tackle' || b.form === 'punch') {
+      // The impact star, with a swoosh (kick), a ring rolling out (charge) or bigger spikes (punch).
+      const big = b.form === 'tackle' ? 1.35 : b.form === 'punch' ? 1.15 : .85;
+      const R = (4 + 10 * Math.min(1, bp * 2.4)) * z * big, C = wpx(3, z);
+      c.globalAlpha = fade;
+      for (let a = 0; a < 8; a++) {
+        const ang = a * TAU / 8 + .2, len = a % 2 ? R * .55 : R;
+        for (let i = 2; i < len; i++) { c.fillStyle = i < len * .5 ? b.pal[0] : b.pal[1]; c.fillRect(Math.round(x + Math.cos(ang) * i), Math.round(y + Math.sin(ang) * i), T, T); }
+      }
+      c.fillStyle = b.pal[0]; c.fillRect(x - Math.floor(C / 2), y - Math.floor(C / 2), C, C);
+      if (b.form === 'tackle') {
+        const RR = (6 + 14 * bp) * z;
+        for (let a = 0; a < TAU; a += .9 / RR) { c.fillStyle = b.pal[2]; c.fillRect(Math.round(x + Math.cos(a) * RR), Math.round(y + Math.sin(a) * RR * .75), T, T); }
+      }
+      if (b.form === 'kick') {
+        const RR = 9 * z;
+        for (let a = -1; a <= 1; a += .08 / z) { c.fillStyle = b.pal[1]; c.fillRect(Math.round(x - dir * 3 * z + dir * Math.cos(a) * RR * .5), Math.round(y + Math.sin(a) * RR), T, T); }
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'spin') {
+      // A swirl unwinding outward.
+      c.globalAlpha = fade;
+      for (let k = 0; k < 3; k++) for (let i = 0; i < 26; i++) {
+        const a = bp * 6 + k * TAU / 3 + i * .2, rr = (i * .32 + bp * 8) * z;
+        c.fillStyle = i < 9 ? b.pal[1] : b.pal[2];
+        c.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr * .8), T, T);
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'slash') {
+      // One long diagonal cut across the target, drawn fast and fading, with sparks along it.
+      const L = 11 * z * Math.min(1, bp * 4), TT = wpx(2, z);
+      c.globalAlpha = fade;
+      for (let i = -L; i <= L; i += .5) {
+        const px = Math.round(x + dir * i), py = Math.round(y - i), w = Math.max(1, Math.round(TT * (1 - Math.abs(i) / (L + 1))));
+        c.fillStyle = b.pal[1]; c.fillRect(px - 1, py, w + 2, 1);
+        c.fillStyle = b.pal[0]; c.fillRect(px, py, w, 1);
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    return false;
   }
   drawStars(c, dark) {
     // White on a dark scene; gold on a light one, where white would vanish.
@@ -1276,11 +1602,14 @@ class Pet {
     this.parts = this.parts.filter(p => { p.t += dt; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; p.vy += 60 * dt / 1000; return p.t < p.life; });
     this.shots = this.shots.filter(s => {
       if (s.hold !== undefined) { s.t += dt; s.hold -= dt; return s.hold > 0; }   // a landed beam or bolt lingers
+      if (s.wait > 0) { s.wait -= dt; return true; }   // a bullet waiting its turn in a burst
       const px = s.x, py = s.y;   // where it was: hits are checked along the whole step, not just where it lands
       if (s.g) s.vy += s.g * dt / 1000;   // a thrown shot falls
       s.t += dt; s.x += s.vx * dt / 1000; s.y += s.vy * dt / 1000;
       const back = -Math.sign(s.vx);
-      if (s.kind === 'missile') {
+      if (s.form) {
+        this.formTrail(s, back);
+      } else if (s.kind === 'missile') {
         // Speeds up, so it steers to its target every frame: the other Digimon's body or a bug.
         const k = s.size || 1, sp = Math.min(300, Math.abs(s.vx) + 300 * dt / 1000);
         s.vx = (Math.sign(s.vx) || 1) * sp;
@@ -1305,7 +1634,7 @@ class Pet {
           if (s.hit) {
             this.boom(s.x, s.y, s);
             if (this.fight) { if (s.mine) this.fight.foeHurt = 520; else this.fight.hurt = 520; }
-            if (s.kind === 'beam' || s.kind === 'electric' || s.kind === 'water') { s.hold = 220; return true; }
+            if (lingers(s)) { s.hold = 220; return true; }
             return false;
           }
           if (s.kind === 'bind' || s.kind === 'melee') return false;   // a missed tendril or punch is gone
@@ -1326,7 +1655,7 @@ class Pet {
           if (g.golden) { this.sparkle(g.x + 5.5, this.ground() - 4, 16); if (S.goldenText) this.callout = {text: S.goldenText, t: 0, life: 1500}; }
         }
         else g.x -= g.dir * 6;   // knocked back, still coming
-        if (s.kind === 'beam' || s.kind === 'electric' || s.kind === 'water') { s.hold = 220; return true; }
+        if (lingers(s)) { s.hold = 220; return true; }
         return false;
       }
       if (s.x < 3 || s.x > this.worldW - 3 || s.y > this.ground()) { this.boom(s.x, Math.min(s.y, this.ground() - 2), s); return false; }
@@ -1366,7 +1695,12 @@ class Pet {
       case 'alert': idleBreath(); if (this.t >= 550) this.attack(); break;
       case 'attack': {
         const t = this.t, f = this.facing, k = d.kind, [w, s1, rc] = TIMING[k] || TIMING.fire, t1 = w, t2 = w + s1;
-        if (t < t1) {
+        const fm = d.form;
+        if (t < t1 && fm && this.formPose(fm, 'charge', t / w, f)) {
+          // the form's own wind-up
+        } else if (t >= t1 && t < t2 && fm && this.formPose(fm, 'release', (t - t1) / s1, f)) {
+          if (!d.fired) { d.fired = true; d.ft = t; this.fire(k, 0); }
+        } else if (t < t1) {
           const p = t / w;
           if (k === 'gaia') { this.sy = 1 + .08 * p; this.sx = 1 - .04 * p; this.y = 1.5 * p; }
           else if (k === 'claw') { this.sy = 1 - .1 * p; this.sx = 1 + .06 * p; this.lean = -f * 1.2 * p; }
@@ -1383,10 +1717,14 @@ class Pet {
           if (!d.fired) { d.fired = true; d.ft = t; this.fire(k, 0); }
         } else if (t < t2 + rc) {
           const e = 1 - easeIO((t - t2) / rc);
-          this.lean = f * (k === 'claw' ? 5.8 : k === 'melee' ? 14 : 2.2) * e; this.sway = (k === 'claw' || k === 'melee' ? 0 : -2.4) * e; this.sy = 1 + .04 * e;
+          // Back from where the release left it (a form's lunge or hop can end further out).
+          if (fm && d.lean0 === undefined) { d.lean0 = this.lean; d.y0 = this.y; this.sx = 1; }
+          this.lean = fm ? d.lean0 * e : f * (k === 'claw' ? 5.8 : k === 'melee' ? 14 : 2.2) * e;
+          if (fm) this.y = (d.y0 || 0) * e;
+          this.sway = (k === 'claw' || k === 'melee' ? 0 : -2.4) * e; this.sy = 1 + .04 * e;
         } else if (this.fight) { this.fight.pending = null; this.enter('duel', {}); }
         else this.enter('idle', {dur: rand(700, 1500)});
-        if (k === 'missile' && d.fired && !d.fired2 && t - d.ft >= 130) { d.fired2 = true; this.fire('missile', 1); }
+        if (k === 'missile' && !d.form && d.fired && !d.fired2 && t - d.ft >= 130) { d.fired2 = true; this.fire('missile', 1); }
         break; }
       case 'wobble': { const p = this.t / d.dur; this.rot = .16 * Math.sin(this.t / 70) * (1 - p); if (p >= 1) this.enter('idle'); break; }
       case 'stretch': { const p = Math.min(1, this.t / d.dur); this.breath = .03 + .13 * Math.sin(Math.PI * p); this.sx = 1 - .03 * Math.sin(Math.PI * p); if (p >= 1) this.enter('idle', {dur: rand(900, 2000)}); break; }
@@ -1555,6 +1893,8 @@ class Pet {
     }
     for (const s of this.shots) {
       const back = -Math.sign(s.vx), z = s.size || 1;
+      if (s.wait > 0) continue;   // still at the muzzle
+      if (s.form && this.drawFormShot(c, s, z, back)) continue;
       if (s.kind === 'missile') {
         // A rocket that scales with the stage: flickering exhaust, fins, a body with a highlight, a red nose.
         const k = s.size || 1, L = Math.round(8 * k), H = Math.max(2, Math.round(2.4 * k)), F = Math.round((3 + Math.random() * 3) * k);
@@ -1699,6 +2039,7 @@ class Pet {
     }
     for (const b of this.booms) {
       const bp = b.t / (b.life || 320), z = b.size || 1;
+      if (b.form && this.drawFormBoom(c, b, bp, z)) continue;
       if (b.kind === 'missile') {
         // A fireball that swells fast, then smoke rolling up and out.
         const k = b.size || 1, R = (3 + 7 * Math.min(1, bp * 3)) * k;

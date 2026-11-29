@@ -276,6 +276,11 @@ def js_str(s):
     return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
+# The finer forms of the crowded shapes (the scene's FORMS; DigimonDexTests keeps the two equal).
+MOVE_FORMS = {"melee": ("punch", "kick", "tackle", "bite", "spin"), "claw": ("slash", "stab"), "fire": ("breath",),
+              "missile": ("bullets", "bomb", "cannon", "arrow", "spinner")}
+
+
 def write_moves(keys):
     """The scene's move table (a JS object body, interpolated into DigimonSceneHTML.page)."""
     missing = [k for k in keys if k not in MOVES]
@@ -286,7 +291,10 @@ def write_moves(keys):
         m = MOVES.get(k)
         if m:
             tint = f", tint: {js_str(m['tint'])}" if m.get("tint") else ""
-            rows.append(f"  {k}: {{ko: {js_str(m['ko'])}, en: {js_str(m['en'])}, kind: {js_str(m['kind'])}{tint}}},")
+            form = f", form: {js_str(m['form'])}" if m.get("form") else ""
+            if m.get("form") and m["form"] not in MOVE_FORMS.get(m["kind"], ()):
+                raise SystemExit(f"{k}: form {m['form']} is not a form of {m['kind']}")
+            rows.append(f"  {k}: {{ko: {js_str(m['ko'])}, en: {js_str(m['en'])}, kind: {js_str(m['kind'])}{form}{tint}}},")
     body = "\n".join(rows)
     if '"""#' in body or "\\#(" in body:
         raise SystemExit("a move name would break the Swift raw string")
@@ -296,7 +304,8 @@ def write_moves(keys):
         "// Japanese originals (digimon.net/reference_en, or Wikimon where reference_en uses a dub name).",
         "",
         "enum DigimonMovesData {",
-        "    /// Body of the scene's `MOVES` object: `key: {ko, en, kind}`; kind picks the drawn attack shape.",
+        "    /// Body of the scene's `MOVES` object: `key: {ko, en, kind, form?, tint?}`; kind picks the drawn attack",
+        "    /// shape, form a finer variant of it, tint its colors.",
         '    static let js = #"""',
         body,
         '"""#',

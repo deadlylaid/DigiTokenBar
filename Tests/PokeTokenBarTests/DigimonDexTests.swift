@@ -59,6 +59,19 @@ final class DigimonDexTests: XCTestCase {
         let tints = Set(page.matches(of: /tint: '(\w+)'/).map { String($0.1) })
         XCTAssertFalse(tints.isEmpty)
         for tint in tints { XCTAssertTrue(page.contains("tint_\(tint): ["), "no colors for the tint \(tint)") }
+        // A form is one of its shape's forms in the scene's FORMS table, and every form is used.
+        let table = try XCTUnwrap(page.firstMatch(of: /const FORMS = \{([^}]*)\}/)?.output.1)
+        var forms: [String: Set<String>] = [:]
+        for m in table.matches(of: /(\w+): \[([^\]]*)\]/) {
+            forms[String(m.output.1)] = Set(m.output.2.matches(of: /'(\w+)'/).map { String($0.output.1) })
+        }
+        XCTAssertEqual(forms.keys.sorted(), ["claw", "fire", "melee", "missile"])
+        var used: Set<String> = []
+        for m in page.matches(of: /\n  (\w+): \{ko: [^\n]*?kind: '(\w+)', form: '(\w+)'/) {
+            XCTAssertTrue(forms[String(m.output.2)]?.contains(String(m.output.3)) == true, "\(m.output.1): \(m.output.3) is no form of \(m.output.2)")
+            used.insert(String(m.output.3))
+        }
+        XCTAssertEqual(used, forms.values.reduce(into: Set<String>()) { $0.formUnion($1) }, "every form is drawn for some move")
     }
 
     /// Shapes fixed in the 2026-11-14 review (tools/digimon/research/move-shape-review.json): each
