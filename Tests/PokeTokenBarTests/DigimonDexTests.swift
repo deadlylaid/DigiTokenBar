@@ -72,6 +72,18 @@ final class DigimonDexTests: XCTestCase {
             used.insert(String(m.output.3))
         }
         XCTAssertEqual(used, forms.values.reduce(into: Set<String>()) { $0.formUnion($1) }, "every form is drawn for some move")
+        // A signature is one the scene draws (SIGS), and every one is some move's.
+        let drawn = Set(page.matches(of: /\n  (\w+): \{pal: \[/).map { String($0.output.1) })
+        let signed = Set(page.matches(of: /, sig: '(\w+)'\}/).map { String($0.output.1) })
+        XCTAssertEqual(drawn.count, 20)
+        XCTAssertEqual(signed, drawn)
+    }
+
+    /// Every Digimon in the catalog has its Korean name, not the English one in its place (an edit of
+    /// moves.json once dropped the koSpecies a few names come from; only one Armor test noticed).
+    func testEveryDigimonHasItsKoreanName() {
+        let english = DigimonCatalog.mvp.species.values.filter { $0.koreanName == $0.name }.map(\.key).sorted()
+        XCTAssertEqual(english, [])
     }
 
     /// Shapes fixed in the 2026-11-14 review (tools/digimon/research/move-shape-review.json): each

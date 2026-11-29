@@ -280,6 +280,11 @@ def js_str(s):
 MOVE_FORMS = {"melee": ("punch", "kick", "tackle", "bite", "spin"), "claw": ("slash", "stab"), "fire": ("breath",),
               "missile": ("bullets", "bomb", "cannon", "arrow", "spinner")}
 
+# Signature moves drawn as their own effect (the scene's SIGS; DigimonDexTests keeps the two equal).
+MOVE_SIGNATURES = ("cocytus", "garurucannon", "royalsaber", "sevenheavens", "starlight", "gigablaster", "thornwhip",
+                   "positron", "trumpsword", "infinitycannon", "ultimatestream", "izuna", "gloriousburst", "hellhowling",
+                   "holyflame", "plasmashot", "graydalpha", "solblaster", "darknessclaw", "nightmareraid")
+
 
 def write_moves(keys):
     """The scene's move table (a JS object body, interpolated into DigimonSceneHTML.page)."""
@@ -292,9 +297,12 @@ def write_moves(keys):
         if m:
             tint = f", tint: {js_str(m['tint'])}" if m.get("tint") else ""
             form = f", form: {js_str(m['form'])}" if m.get("form") else ""
+            sig = f", sig: {js_str(m['sig'])}" if m.get("sig") else ""
+            if m.get("sig") and m["sig"] not in MOVE_SIGNATURES:
+                raise SystemExit(f"{k}: no signature {m['sig']}")
             if m.get("form") and m["form"] not in MOVE_FORMS.get(m["kind"], ()):
                 raise SystemExit(f"{k}: form {m['form']} is not a form of {m['kind']}")
-            rows.append(f"  {k}: {{ko: {js_str(m['ko'])}, en: {js_str(m['en'])}, kind: {js_str(m['kind'])}{form}{tint}}},")
+            rows.append(f"  {k}: {{ko: {js_str(m['ko'])}, en: {js_str(m['en'])}, kind: {js_str(m['kind'])}{form}{tint}{sig}}},")
     body = "\n".join(rows)
     if '"""#' in body or "\\#(" in body:
         raise SystemExit("a move name would break the Swift raw string")
@@ -304,8 +312,8 @@ def write_moves(keys):
         "// Japanese originals (digimon.net/reference_en, or Wikimon where reference_en uses a dub name).",
         "",
         "enum DigimonMovesData {",
-        "    /// Body of the scene's `MOVES` object: `key: {ko, en, kind, form?, tint?}`; kind picks the drawn attack",
-        "    /// shape, form a finer variant of it, tint its colors.",
+        "    /// Body of the scene's `MOVES` object: `key: {ko, en, kind, form?, tint?, sig?}`; kind picks the drawn",
+        "    /// attack shape, form a finer variant of it, tint its colors, sig a signature move's own effect.",
         '    static let js = #"""',
         body,
         '"""#',
@@ -538,6 +546,11 @@ def main():
                                  "check its kind in the research (a Jogress written as another kind?)")
     keep = {k for *_, roster in lines for k in roster}
     species = [sp for sp in species if sp[0] in keep]
+    # Every species has its Korean name. One falling back to the English name means a source went
+    # missing (moves.json's koSpecies was once dropped by an edit that rebuilt the move entries).
+    english = [k for k, name, ko, *_ in species if ko == name]
+    if english:
+        raise SystemExit(f"no Korean name for {len(english)} species: {', '.join(english[:8])}")
     keys = [k for k in keys if k in keep]
 
     out = [

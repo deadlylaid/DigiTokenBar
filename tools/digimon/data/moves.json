@@ -1,6 +1,6 @@
 {
  "meta": {
-  "description": "Signature move per species for the pet's attack: Korean from the official Korean Digimon reference (digimon.net/reference_ko), English from the Japanese original (digimon.net/reference_en, or Wikimon where reference_en uses a dub name). kind picks one of the drawn attack shapes: fire, missile, gaia, claw, ice, bind, melee, beam, electric, gas, wave (sound, shockwaves, minds), wind, water, light, swarm, heart, quake. An optional form picks a finer variant of melee (punch, kick, tackle, bite, spin), claw (slash, stab), fire (breath) or missile (bullets, bomb, cannon, arrow, spinner). An optional tint gives a move its own colors (smoke, dark, pollen, heat, psychic, petal, dust, spirit, metal, leaf, holy, blue, crimson, hell, poison, violet, gold, frost, green, aqua, lava, prism, black)."
+  "description": "Signature move per species for the pet's attack: Korean from the official Korean Digimon reference (digimon.net/reference_ko), English from the Japanese original (digimon.net/reference_en, or Wikimon where reference_en uses a dub name). kind picks one of the drawn attack shapes: fire, missile, gaia, claw, ice, bind, melee, beam, electric, gas, wave (sound, shockwaves, minds), wind, water, light, swarm, heart, quake. An optional form picks a finer variant of melee (punch, kick, tackle, bite, spin), claw (slash, stab), fire (breath) or missile (bullets, bomb, cannon, arrow, spinner). An optional tint gives a move its own colors (smoke, dark, pollen, heat, psychic, petal, dust, spirit, metal, leaf, holy, blue, crimson, hell, poison, violet, gold, frost, green, aqua, lava, prism, black). An optional sig names a famous Ultimate's signature move, drawn as its own effect (charge, volley, projectile and impact)."
  },
  "moves": {
   "agumon": {
@@ -45,7 +45,8 @@
   "metalgarurumon": {
    "ko": "코큐토스 브레스",
    "en": "Cocytus Breath",
-   "kind": "ice"
+   "kind": "ice",
+   "sig": "cocytus"
   },
   "botamon": {
    "ko": "산성 거품",
@@ -127,7 +128,8 @@
   "omegamon": {
    "ko": "가루루 캐논",
    "en": "Garuru Cannon",
-   "kind": "ice"
+   "kind": "ice",
+   "sig": "garurucannon"
   },
   "gorimon": {
    "ko": "파워 어택",
@@ -272,7 +274,8 @@
   "hououmon": {
    "ko": "스타라이트 익스플로전",
    "en": "Starlight Explosion",
-   "kind": "light"
+   "kind": "light",
+   "sig": "starlight"
   },
   "dominimon": {
    "ko": "파이널 엑스칼리버",
@@ -401,13 +404,15 @@
   "heraklekabuterimon": {
    "ko": "기가 블래스터",
    "en": "Giga Blaster",
-   "kind": "beam"
+   "kind": "beam",
+   "sig": "gigablaster"
   },
   "rosemon": {
    "ko": "쏜 위프",
    "en": "Thorn Whip",
    "kind": "bind",
-   "tint": "leaf"
+   "tint": "leaf",
+   "sig": "thornwhip"
   },
   "tigervespamon": {
    "ko": "마하스팅거V",
@@ -492,7 +497,8 @@
   "imperialdramonfightermode": {
    "ko": "포지트론 레이저",
    "en": "Positron Laser",
-   "kind": "beam"
+   "kind": "beam",
+   "sig": "positron"
   },
   "ulforcevdramon": {
    "ko": "샤이닝 V 포스",
@@ -589,7 +595,8 @@
    "en": "Royal Saber",
    "kind": "claw",
    "form": "stab",
-   "tint": "holy"
+   "tint": "holy",
+   "sig": "royalsaber"
   },
   "dukemonxantibody": {
    "ko": "지크 세이버",
@@ -601,7 +608,8 @@
    "ko": "헬 ･ 하울링",
    "en": "Hell Howling",
    "kind": "wave",
-   "tint": "dark"
+   "tint": "dark",
+   "sig": "hellhowling"
   },
   "dukemoncrimsonmode": {
    "ko": "인빈시블 소드",
@@ -646,6 +654,7 @@
    "en": "Darkness Claw",
    "kind": "claw",
    "tint": "dark",
+   "sig": "darknessclaw",
    "koSpecies": "베르제브몬"
   },
   "beelzebumon2010animeversion": {
@@ -811,13 +820,15 @@
    "en": "Howling Burner",
    "kind": "fire",
    "form": "breath",
-   "tint": "heat"
+   "tint": "heat",
+   "koSpecies": "루갈몬"
   },
   "filmon": {
    "ko": "라이트닝 스팅어",
    "en": "Lightning Stinger",
    "kind": "claw",
-   "form": "stab"
+   "form": "stab",
+   "koSpecies": "필몬"
   },
   "damemon": {
    "ko": "붕붕 주먹",
@@ -947,7 +958,8 @@
   "airdramon": {
    "ko": "스피닝 니들",
    "en": "Spinning Needle",
-   "kind": "claw"
+   "kind": "claw",
+   "koSpecies": "에어드라몬"
   },
   "raptordramon": {
    "ko": "크래시 차지",
@@ -1023,6 +1035,7 @@
    "kind": "claw",
    "form": "stab",
    "tint": "holy",
+   "sig": "graydalpha",
    "koSpecies": "알파몬"
   },
   "tsubumon": {
@@ -1085,6 +1098,7 @@
    "en": "Seven Heavens",
    "kind": "gaia",
    "tint": "holy",
+   "sig": "sevenheavens",
    "koSpecies": "세라피몬"
   },
   "belialvamdemon": {
@@ -1322,7 +1336,8 @@
    "en": "Darkness Gear",
    "kind": "missile",
    "form": "spinner",
-   "tint": "black"
+   "tint": "black",
+   "koSpecies": "톱니몬"
   },
   "machmon": {
    "ko": "풀 스로틀 엣지",
@@ -1414,6 +1429,7 @@
    "ko": "∞캐논",
    "en": "Infinity Cannon",
    "kind": "gaia",
+   "sig": "infinitycannon",
    "koSpecies": "파워드라몬"
   },
   "agumonblack": {
@@ -1506,6 +1522,7 @@
    "ko": "가루루 캐논",
    "en": "Garuru Cannon",
    "kind": "ice",
+   "sig": "garurucannon",
    "koSpecies": "오메가몬 즈왈트"
   },
   "zerimon": {
@@ -1823,6 +1840,7 @@
    "en": "Izuna",
    "kind": "swarm",
    "tint": "spirit",
+   "sig": "izuna",
    "koSpecies": "샤크라몬"
   },
   "kuzuhamonmikomode": {
@@ -1886,7 +1904,8 @@
    "en": "Bloody Finish",
    "kind": "claw",
    "form": "stab",
-   "tint": "crimson"
+   "tint": "crimson",
+   "koSpecies": "반쵸스팅몬"
   },
   "imperialdramonpaladinmode": {
    "ko": "오메가 블레이드",
@@ -2097,7 +2116,8 @@
    "ko": "엑스크리먼트",
    "en": "Excrement",
    "kind": "poop",
-   "tint": "metal"
+   "tint": "metal",
+   "koSpecies": "플래티넘워매몬"
   },
   "cthyllamon": {
    "ko": "벅클라슈",
@@ -2207,6 +2227,7 @@
    "ko": "솔 블래스터",
    "en": "Sol Blaster",
    "kind": "gaia",
+   "sig": "solblaster",
    "koSpecies": "아폴로몬"
   },
   "dianamon": {
@@ -2311,6 +2332,7 @@
    "en": "Holy Flame",
    "kind": "light",
    "tint": "holy",
+   "sig": "holyflame",
    "koSpecies": "홀리드라몬"
   },
   "armagemon": {
@@ -2679,6 +2701,7 @@
    "ko": "코큐토스 브레스",
    "en": "Cocytus Breath",
    "kind": "ice",
+   "sig": "cocytus",
    "koSpecies": "메탈가루몬(흑)"
   },
   "mercurymon": {
@@ -3112,6 +3135,7 @@
    "ko": "얼티메이트 스트림",
    "en": "Ultimate Stream",
    "kind": "beam",
+   "sig": "ultimatestream",
    "koSpecies": "메탈시드라몬"
   },
   "regalecusmon": {
@@ -3324,12 +3348,14 @@
    "kind": "missile",
    "form": "arrow",
    "tint": "metal",
+   "sig": "trumpsword",
    "koSpecies": "피에몬"
   },
   "neovamdemon": {
    "ko": "나이트메어 레이드",
    "en": "Nightmare Raid",
    "kind": "swarm",
+   "sig": "nightmareraid",
    "koSpecies": "네오묘티스몬"
   },
   "petitmon": {
@@ -3413,6 +3439,7 @@
    "en": "Glorious Burst",
    "kind": "gaia",
    "tint": "gold",
+   "sig": "gloriousburst",
    "koSpecies": "샤인그레이몬"
   },
   "slayerdramon": {
@@ -3439,7 +3466,8 @@
    "ko": "아발론즈 게이트",
    "en": "Avalon's Gate",
    "kind": "claw",
-   "form": "stab"
+   "form": "stab",
+   "koSpecies": "엑자몬"
   },
   "magnakidmon": {
    "ko": "바인드 레드 트리거",
@@ -4110,6 +4138,7 @@
    "ko": "플라즈마 슛",
    "en": "Plasma Shoot",
    "kind": "electric",
+   "sig": "plasmashot",
    "koSpecies": "매그너몬"
   },
   "moosemon": {
