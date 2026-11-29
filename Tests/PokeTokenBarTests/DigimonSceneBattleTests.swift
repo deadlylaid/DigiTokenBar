@@ -335,19 +335,23 @@ final class DigimonSceneBattleTests: XCTestCase {
             (() => {
               const out = [];
               const tops = () => ({me: pet.ground() - (pet.bb().b - pet.bb().t), foe: pet.ground() - (assets['\(foe)'].bb.b - assets['\(foe)'].bb.t)});
-              const t = tops(), seen = new Set();
+              const t = tops(), seen = new Set(), shots = new Set();
               for (let i = 0; i < 220; i++) {
                 pet.update(33);
+                for (const s of pet.shots) if (s.duel) shots.add(s);
                 for (const b of pet.booms) if (b.kind && !seen.has(b)) { seen.add(b); out.push({kind: b.kind, y: b.y, x: b.x}); }
               }
-              return JSON.stringify({booms: out, myTop: t.me, foeTop: t.foe, ground: pet.ground(), fx: pet.fight ? pet.fight.fx : null});
+              return JSON.stringify({booms: out, shots: shots.size, myTop: t.me, foeTop: t.foe, ground: pet.ground(), fx: pet.fight ? pet.fight.fx : null});
             })()
             """) as? String
             let result = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(XCTUnwrap(seen).utf8)) as? [String: Any])
             let booms = try XCTUnwrap(result["booms"] as? [[String: Any]])
             let ground = try XCTUnwrap(result["ground"] as? Double)
             let myTop = try XCTUnwrap(result["myTop"] as? Double), foeTop = try XCTUnwrap(result["foeTop"] as? Double)
-            XCTAssertEqual(booms.count, foe == "metalgreymon" ? 3 : 2, "\(me) vs \(foe): every hit lands: \(booms)")
+            // Every shot that hits lands once: a rocket's two missiles, a volley of shards, one shot otherwise.
+            let shots = try XCTUnwrap(result["shots"] as? Int)
+            XCTAssertGreaterThanOrEqual(shots, 2)
+            XCTAssertEqual(booms.count, shots, "\(me) vs \(foe): every hit lands: \(booms)")
             for boom in booms {
                 let y = try XCTUnwrap(boom["y"] as? Double), kind = boom["kind"] as? String ?? ""
                 let top = kind == myKind ? foeTop : myTop   // my shot hits the foe, its shot hits me

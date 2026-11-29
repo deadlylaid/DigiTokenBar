@@ -50,7 +50,7 @@ final class DigimonSceneMoveFormTests: XCTestCase {
     func testEveryFormDrawsItsOwnLookAndGrowsWithTheStage() async throws {
         try await scene { scene in
             let all = try await forms(scene)
-            XCTAssertEqual(all.count, 13)
+            XCTAssertEqual(all.count, 29)
             let seen = try await json(scene, """
             (() => {
               const W = pet.worldW, rnd = Math.random, cw = pet.cv.width;
@@ -129,7 +129,7 @@ final class DigimonSceneMoveFormTests: XCTestCase {
                   pet.afterFight = []; pet.enter('idle', {dur: 99999});
                   app.cmd({type: 'battle', foe: 'foe', won: true, rounds: [{a: 'me', hit: true}, {a: 'foe', hit: true}]});
                   const shots = {me: new Set(), foe: new Set()}, booms = [], held = [];
-                  let lobbed = false;
+                  let lobbed = false, strikeY = 1e9;
                   for (let i = 0; i < 260; i++) {
                     pet.update(33);
                     for (const s of pet.shots) if (s.duel) {
@@ -137,11 +137,14 @@ final class DigimonSceneMoveFormTests: XCTestCase {
                       if (s.g) lobbed = true;
                       if (s.hold !== undefined && !held.includes(s.form || s.kind)) held.push(s.form || s.kind);
                     }
-                    for (const b of pet.booms) { const tag = b.form || b.kind; if (tag && !booms.includes(tag)) booms.push(tag); }
+                    for (const b of pet.booms) {
+                      const tag = b.form || b.kind; if (tag && !booms.includes(tag)) booms.push(tag);
+                      if (b.form === 'strike') strikeY = Math.min(strikeY, b.y);   // where a lightning strike lands
+                    }
                   }
                   const tags = set => [...new Set([...set].map(s => s.kind + '/' + (s.form || '')))];
                   return JSON.stringify({me: tags(shots.me), foe: tags(shots.foe), meCount: shots.me.size, foeCount: shots.foe.size,
-                                         booms, held, lobbed, fight: !!pet.fight});
+                                         booms, held, lobbed, fight: !!pet.fight, strikeY, bodyTop: pet.ground() - (assets.foe.bb.b - assets.foe.bb.t)});
                 })()
                 """)
                 let label = "\(mine.kind)/\(mine.form) vs \(theirs.kind)/\(theirs.form)"
@@ -153,14 +156,69 @@ final class DigimonSceneMoveFormTests: XCTestCase {
                     XCTAssertTrue(booms.contains(side.form.isEmpty ? side.kind : side.form) || booms.contains(side.kind),
                                   "\(label): \(side.kind)/\(side.form) lands, got \(booms)")
                 }
-                let expectedCount = { (f: (kind: String, form: String)) in f.form == "bullets" ? 5 : f.form.isEmpty && f.kind == "missile" ? 2 : 1 }
+                let expectedCount = { (f: (kind: String, form: String)) in
+                    f.form == "bullets" ? 5 : f.form == "shard" || f.form == "orbs" ? 3 : f.form.isEmpty && f.kind == "missile" ? 2 : 1
+                }
                 XCTAssertEqual(r["meCount"] as? Int, expectedCount(mine), "\(label): my shots")
                 XCTAssertEqual(r["foeCount"] as? Int, expectedCount(theirs), "\(label): the foe's shots")
+                if mine.form == "strike" || theirs.form == "strike" {
+                    // The bolt falls from its cloud onto the body, not into the sky where the cloud rides.
+                    let y = try XCTUnwrap(r["strikeY"] as? Double), top = try XCTUnwrap(r["bodyTop"] as? Double)
+                    XCTAssertGreaterThanOrEqual(y, top - 1, "\(label): a strike lands on the body")
+                }
                 if mine.form == "bomb" || theirs.form == "bomb" { XCTAssertEqual(r["lobbed"] as? Bool, true, "\(label): a bomb is lobbed") }
                 if mine.form == "breath" || theirs.form == "breath" {
                     XCTAssertTrue((r["held"] as? [String] ?? []).contains("breath"), "\(label): a flame breath lingers where it struck")
                 }
             }
+        }
+    }
+
+    /// Variations (step 23): a combo strikes three times in turn, a claw's cuts tilted one way and then the
+    /// other; a cross cuts twice at once, tilted apart into an X; a tilted cut is drawn tilted.
+    func testACombosStrikesThreeTimesAndACrossCutsTwiceIntoAnX() async throws {
+        try await scene { scene in
+            let r = try await json(scene, """
+            (() => {
+              const run = (me) => {
+                MOVES.me = me; MOVES.foe = {ko: '너', en: 'You', kind: 'fire'};
+                pet.fight = null; pet.shots = []; pet.booms = []; pet.bug = null; pet.bugIn = 1e9; pet.guests = []; pet.guest = null;
+                pet.afterFight = []; pet.enter('idle', {dur: 99999});
+                app.cmd({type: 'battle', foe: 'foe', won: true, rounds: [{a: 'me', hit: true}]});
+                const mine = new Set(), booms = new Set();
+                for (let i = 0; i < 200; i++) {
+                  pet.update(33);
+                  for (const s of pet.shots) if (s.duel && s.mine) mine.add(s);
+                  for (const b of pet.booms) if (b.kind === me.kind) booms.add(b);
+                }
+                return {shots: mine.size, booms: booms.size, tilts: [...mine].map(s => Math.round(s.tilt * 100)), waits: [...mine].filter(s => s.wait !== undefined).length};
+              };
+              const punch = run({ko: '1', en: '1', kind: 'melee', form: 'punch', vary: 'combo'});
+              const combo = run({ko: '2', en: '2', kind: 'claw', form: 'slash', vary: 'combo'});
+              const cross = run({ko: '3', en: '3', kind: 'claw', form: 'slash', vary: 'cross'});
+              const single = run({ko: '4', en: '4', kind: 'claw', form: 'slash'});
+              // A tilted cut is drawn tilted: the same shot with and without its tilt differs.
+              const s = pet.shotFrom('claw', pet.x, pet.bb(), 1, S.line, 0, 0, 0, null, 6, 'slash', null, 'cross');
+              s.x = pet.worldW * .7; s.t = 120; pet.shots = [s]; pet.booms = []; pet.draw();
+              const a = pet.ctx.getImageData(0, 0, pet.cv.width, pet.cv.height).data.join(',');
+              s.tilt = 0; pet.draw();
+              const b = pet.ctx.getImageData(0, 0, pet.cv.width, pet.cv.height).data.join(',');
+              pet.shots = [];
+              return JSON.stringify({punch, combo, cross, single, tiltDrawn: a !== b});
+            })()
+            """)
+            let punch = try XCTUnwrap(r["punch"] as? [String: Any]), combo = try XCTUnwrap(r["combo"] as? [String: Any])
+            let cross = try XCTUnwrap(r["cross"] as? [String: Any]), single = try XCTUnwrap(r["single"] as? [String: Any])
+            XCTAssertEqual(punch["shots"] as? Int, 3, "a combo punches three times")
+            XCTAssertEqual(punch["waits"] as? Int, 2, "one after another")
+            XCTAssertEqual(combo["shots"] as? Int, 3)
+            XCTAssertEqual(Set(combo["tilts"] as? [Int] ?? []), [30, -30], "cuts tilted one way, then the other")
+            XCTAssertEqual(cross["shots"] as? Int, 2, "a cross cuts twice")
+            XCTAssertEqual(cross["waits"] as? Int, 0, "at once")
+            XCTAssertEqual(Set(cross["tilts"] as? [Int] ?? []), [55, -55], "tilted apart into an X")
+            XCTAssertEqual(single["shots"] as? Int, 1)
+            XCTAssertGreaterThanOrEqual(cross["booms"] as? Int ?? 0, 2, "both cuts land")
+            XCTAssertEqual(r["tiltDrawn"] as? Bool, true)
         }
     }
 

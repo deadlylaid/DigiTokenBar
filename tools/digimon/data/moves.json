@@ -1,6 +1,6 @@
 {
  "meta": {
-  "description": "Signature move per species for the pet's attack: Korean from the official Korean Digimon reference (digimon.net/reference_ko), English from the Japanese original (digimon.net/reference_en, or Wikimon where reference_en uses a dub name). kind picks one of the drawn attack shapes: fire, missile, gaia, claw, ice, bind, melee, beam, electric, gas, wave (sound, shockwaves, minds), wind, water, light, swarm, heart, quake. An optional form picks a finer variant of melee (punch, kick, tackle, bite, spin), claw (slash, stab), fire (breath) or missile (bullets, bomb, cannon, arrow, spinner). An optional tint gives a move its own colors (smoke, dark, pollen, heat, psychic, petal, dust, spirit, metal, leaf, holy, blue, crimson, hell, poison, violet, gold, frost, green, aqua, lava, prism, black). An optional sig names a famous Ultimate's signature move, drawn as its own effect (charge, volley, projectile and impact)."
+  "description": "Signature move per species for the pet's attack: Korean from the official Korean Digimon reference (digimon.net/reference_ko), English from the Japanese original (digimon.net/reference_en, or Wikimon where reference_en uses a dub name). kind picks one of the drawn attack shapes: fire, missile, gaia, claw, ice, bind, melee, beam, electric, gas, wave (sound, shockwaves, minds), wind, water, light, swarm, heart, quake. An optional form picks a finer variant of melee (punch, kick, tackle, bite, spin), claw (slash, stab), fire (breath) or missile (bullets, bomb, cannon, arrow, spinner), electric (strike, orb, chain), ice (shard, blizzard, pillar), beam (laser, cannon, multi), wave (sound, psychic, roar), gaia (orbs, nova), and fire also (tornado, meteor). An optional vary repeats a punch, kick or claw move (combo) or crosses a claw move (cross). An optional tint gives a move its own colors (smoke, dark, pollen, heat, psychic, petal, dust, spirit, metal, leaf, holy, blue, crimson, hell, poison, violet, gold, frost, green, aqua, lava, prism, black). An optional sig names a famous Ultimate's signature move, drawn as its own effect (charge, volley, projectile and impact)."
  },
  "moves": {
   "agumon": {
@@ -40,7 +40,8 @@
   "weregarurumon": {
    "ko": "카이저 네일",
    "en": "Kaiser Nail",
-   "kind": "claw"
+   "kind": "claw",
+   "vary": "combo"
   },
   "metalgarurumon": {
    "ko": "코큐토스 브레스",
@@ -145,7 +146,8 @@
   "parrotmon": {
    "ko": "소닉 디스트로이어",
    "en": "Sonic Destroyer",
-   "kind": "wave"
+   "kind": "wave",
+   "form": "sound"
   },
   "valvemon": {
    "ko": "매드 펌프",
@@ -174,6 +176,7 @@
    "ko": "어나이얼레이션",
    "en": "Annihilention",
    "kind": "beam",
+   "form": "multi",
    "tint": "crimson"
   },
   "cresgarurumon": {
@@ -222,12 +225,14 @@
   "birdramon": {
    "ko": "메테오 윙",
    "en": "Meteor Wing",
-   "kind": "fire"
+   "kind": "fire",
+   "form": "meteor"
   },
   "pidmon": {
    "ko": "파이어 페더",
    "en": "Fire Feather",
    "kind": "fire",
+   "form": "meteor",
    "tint": "holy"
   },
   "peckmon": {
@@ -291,7 +296,8 @@
   "xiangpengmon": {
    "ko": "뇌황편",
    "en": "Lightning Scourge",
-   "kind": "electric"
+   "kind": "electric",
+   "form": "strike"
   },
   "shakamon": {
    "ko": "오편로장",
@@ -302,7 +308,8 @@
   "metallicdramon": {
    "ko": "레이저 캐논",
    "en": "Laser Cannon",
-   "kind": "beam"
+   "kind": "beam",
+   "form": "laser"
   },
   "ravmonburstmode": {
    "ko": "무쌍천상익지진",
@@ -348,7 +355,8 @@
   "kabuterimon": {
    "ko": "전기충격",
    "en": "Mega Blaster",
-   "kind": "electric"
+   "kind": "electric",
+   "form": "orb"
   },
   "sunflowmon": {
    "ko": "태양 광선",
@@ -359,13 +367,15 @@
   "waspmon": {
    "ko": "터보 스팅거",
    "en": "Turbo Stinger",
-   "kind": "beam"
+   "kind": "beam",
+   "form": "laser"
   },
   "kuwagamon": {
    "ko": "시저 암즈",
    "en": "Scissor Arms",
    "kind": "claw",
-   "form": "slash"
+   "form": "slash",
+   "vary": "cross"
   },
   "hudiemon": {
    "ko": "플라잉 킥",
@@ -382,18 +392,21 @@
   "lilamon": {
    "ko": "라일라 샤워",
    "en": "Lila Shower",
-   "kind": "beam"
+   "kind": "beam",
+   "form": "multi"
   },
   "cannonbeemon": {
    "ko": "니트로 스팅거",
    "en": "Nitro Stinger",
-   "kind": "beam"
+   "kind": "beam",
+   "form": "cannon"
   },
   "okuwamon": {
    "ko": "시저암즈Ω",
    "en": "Scissor Arms Ω",
    "kind": "claw",
-   "form": "slash"
+   "form": "slash",
+   "vary": "cross"
   },
   "eosmonperfect": {
    "ko": "비트 프레스",
@@ -424,17 +437,20 @@
    "ko": "디멘션 시저",
    "en": "Dimension Scissor",
    "kind": "claw",
-   "form": "slash"
+   "form": "slash",
+   "vary": "cross"
   },
   "tyrantkabuterimon": {
    "ko": "샤인 오브 비",
    "en": "Shine of Bee",
-   "kind": "gaia"
+   "kind": "gaia",
+   "form": "nova"
   },
   "bancholilimon": {
    "ko": "앱솔루트 테러토리",
    "en": "Absolute Territory",
-   "kind": "claw"
+   "kind": "claw",
+   "vary": "combo"
   },
   "rosemonburstmode": {
    "ko": "샤리테",
@@ -457,7 +473,8 @@
    "ko": "붕붕 펀치",
    "en": "Bunbun Punch",
    "kind": "melee",
-   "form": "punch"
+   "form": "punch",
+   "vary": "combo"
   },
   "vdramon": {
    "ko": "브이 브레스 애로",
@@ -486,12 +503,14 @@
   "dinobeemon": {
    "ko": "헬 마스커레이드",
    "en": "Hell Masquerade",
-   "kind": "claw"
+   "kind": "claw",
+   "vary": "combo"
   },
   "digitamamon": {
    "ko": "에니그마",
    "en": "Enigma",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic"
   },
   "imperialdramonfightermode": {
@@ -576,18 +595,21 @@
    "ko": "양날검",
    "en": "Double Edge",
    "kind": "claw",
-   "form": "slash"
+   "form": "slash",
+   "vary": "cross"
   },
   "megalogrowmon": {
    "ko": "양날검",
    "en": "Double Edge",
    "kind": "claw",
-   "form": "slash"
+   "form": "slash",
+   "vary": "cross"
   },
   "sandiramon": {
    "ko": "크리슈나",
    "en": "Krishńa",
    "kind": "beam",
+   "form": "laser",
    "tint": "holy"
   },
   "dukemon": {
@@ -602,6 +624,7 @@
    "ko": "지크 세이버",
    "en": "Sieg Saber",
    "kind": "beam",
+   "form": "laser",
    "tint": "holy"
   },
   "megidramon": {
@@ -640,6 +663,7 @@
    "ko": "번쩍 구름",
    "en": "Thunder Cloud",
    "kind": "electric",
+   "form": "strike",
    "koSpecies": "위자몬"
   },
   "baalmon": {
@@ -668,6 +692,7 @@
    "ko": "데스 슬링거",
    "en": "Death Slinger",
    "kind": "beam",
+   "form": "cannon",
    "koSpecies": "베르제브몬: 블래스트 모드"
   },
   "cotsucomon": {
@@ -756,6 +781,7 @@
    "ko": "홍련 스톰",
    "en": "Crimson Storm",
    "kind": "fire",
+   "form": "tornado",
    "tint": "crimson",
    "koSpecies": "브리웨루드라몬"
   },
@@ -785,12 +811,14 @@
    "ko": "퍼피 노이즈",
    "en": "Puppy Noise",
    "kind": "wave",
+   "form": "sound",
    "koSpecies": "후사몬"
   },
   "bowmon": {
    "ko": "퍼피 스파크",
    "en": "Puppy Spark",
    "kind": "wave",
+   "form": "roar",
    "koSpecies": "바우몬"
   },
   "loogamon": {
@@ -841,12 +869,14 @@
    "ko": "루인 레이저",
    "en": "Ruin Laser",
    "kind": "beam",
+   "form": "laser",
    "koSpecies": "스내치몬"
   },
   "soloogarmon": {
    "ko": "프로미넌스 레이저",
    "en": "Prominence Laser",
    "kind": "beam",
+   "form": "laser",
    "tint": "heat",
    "koSpecies": "솔루가몬"
   },
@@ -876,6 +906,7 @@
    "ko": "라그나로크 하울링",
    "en": "Ragnarok Howling",
    "kind": "gaia",
+   "form": "nova",
    "tint": "blue",
    "koSpecies": "펜리루가몬"
   },
@@ -884,6 +915,7 @@
    "en": "Gyro Smash",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "라센몬"
   },
   "rusttyranomon": {
@@ -918,6 +950,7 @@
    "ko": "라그나로크 캐논",
    "en": "Ragnarok Cannon",
    "kind": "beam",
+   "form": "cannon",
    "koSpecies": "라그나몬"
   },
   "dodomon": {
@@ -959,6 +992,7 @@
    "ko": "스피닝 니들",
    "en": "Spinning Needle",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "에어드라몬"
   },
   "raptordramon": {
@@ -1000,6 +1034,7 @@
    "en": "Cross Blade",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "koSpecies": "그레이드몬"
   },
   "dorugoramon": {
@@ -1014,12 +1049,14 @@
    "ko": "메탈 임펄스",
    "en": "Metal Impulse",
    "kind": "gaia",
+   "form": "nova",
    "koSpecies": "데크스도루고라몬"
   },
   "chaosdramon": {
    "ko": "하이퍼 무한 캐논",
    "en": "Hyper Infinity Cannon",
    "kind": "beam",
+   "form": "cannon",
    "koSpecies": "카오스드라몬"
   },
   "gundramon": {
@@ -1049,12 +1086,14 @@
    "ko": "쇼크 샤우트",
    "en": "Shock Shout",
    "kind": "wave",
+   "form": "roar",
    "koSpecies": "우파몬"
   },
   "armadimon": {
    "ko": "박박긁기",
    "en": "Scratch Beat",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "아르마몬"
   },
   "patamon": {
@@ -1090,6 +1129,7 @@
    "ko": "천국의 문",
    "en": "Heaven's Gate",
    "kind": "gaia",
+   "form": "nova",
    "tint": "holy",
    "koSpecies": "홀리엔젤몬"
   },
@@ -1105,6 +1145,7 @@
    "ko": "팬더모디엄 플레임",
    "en": "Pandemonium Flame",
    "kind": "beam",
+   "form": "cannon",
    "tint": "hell",
    "koSpecies": "베리얼묘티스몬"
   },
@@ -1125,6 +1166,7 @@
    "ko": "썬더 볼",
    "en": "Thunder Ball",
    "kind": "electric",
+   "form": "orb",
    "koSpecies": "번개콩알몬"
   },
   "bladekuwagamon": {
@@ -1166,6 +1208,7 @@
    "ko": "호밍 레이저",
    "en": "Homing Laser",
    "kind": "beam",
+   "form": "multi",
    "koSpecies": "메탈리퍼쿠가몬"
   },
   "omegashoutmon": {
@@ -1178,18 +1221,21 @@
    "ko": "굉염륜",
    "en": "Gouenrin",
    "kind": "fire",
+   "form": "tornado",
    "koSpecies": "미타마몬"
   },
   "raijinmon": {
    "ko": "일렉겔",
    "en": "Elekugel",
    "kind": "electric",
+   "form": "orb",
    "koSpecies": "뇌신몬"
   },
   "raidenmon": {
    "ko": "키를리안 ･ 브랜드",
    "en": "Kirlian Brunt",
    "kind": "electric",
+   "form": "chain",
    "koSpecies": "라이덴몬"
   },
   "shoutmondx": {
@@ -1232,6 +1278,7 @@
    "en": "Shadow Sickle",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "tint": "dark",
    "koSpecies": "스나이몬"
   },
@@ -1308,6 +1355,7 @@
    "en": "Sonic Slash Rain",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "스피노몬"
   },
   "hydramon": {
@@ -1321,6 +1369,7 @@
    "ko": "치직치직치지직",
    "en": "Crack-Crack-Crackle",
    "kind": "wave",
+   "form": "sound",
    "tint": "heat",
    "koSpecies": "봄몬"
   },
@@ -1344,6 +1393,7 @@
    "en": "Full Throttle Edge",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "마하몬"
   },
   "ballistamon": {
@@ -1377,6 +1427,7 @@
    "ko": "플라즈마 크랙",
    "en": "Plasma Crack",
    "kind": "electric",
+   "form": "chain",
    "koSpecies": "아트라바리스타몬"
   },
   "metalmamemon": {
@@ -1515,6 +1566,7 @@
    "en": "Phosphorus Fire Slash",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "tint": "blue",
    "koSpecies": "가이오몬"
   },
@@ -1556,12 +1608,14 @@
    "ko": "홍당무권법",
    "en": "Gauntlet",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "토리에몬"
   },
   "wendimon": {
    "ko": "공포의 포효",
    "en": "Destroyed Voice",
    "kind": "wave",
+   "form": "roar",
    "tint": "dark",
    "koSpecies": "웬디몬"
   },
@@ -1589,12 +1643,14 @@
    "en": "Asipatravana",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "안티라몬(데바)"
   },
   "pajiramon": {
    "ko": "바후니쥬바라",
    "en": "Vahnijvala",
    "kind": "wave",
+   "form": "sound",
    "tint": "psychic",
    "koSpecies": "파지라몬"
   },
@@ -1719,6 +1775,7 @@
    "en": "Goren-Danreizan",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "잔메츠몬"
   },
   "regulusmon": {
@@ -1732,6 +1789,7 @@
    "ko": "광자 블래스터",
    "en": "Photon Blaster",
    "kind": "beam",
+   "form": "multi",
    "koSpecies": "시리우스몬"
   },
   "proximamon": {
@@ -1833,6 +1891,7 @@
    "ko": "아돔크하",
    "en": "Adhomukha",
    "kind": "wave",
+   "form": "sound",
    "koSpecies": "인다라몬"
   },
   "sakuyamon": {
@@ -1965,6 +2024,7 @@
    "en": "Grasslash",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "koSpecies": "듀라몬"
   },
   "hisyaryumon": {
@@ -1980,6 +2040,7 @@
    "en": "Asura God Fist",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "koSpecies": "아수라몬"
   },
   "gyukimon": {
@@ -1994,6 +2055,7 @@
    "en": "Chiyorozu-no-Tachi",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "오보로몬"
   },
   "durandamon": {
@@ -2001,6 +2063,7 @@
    "en": "Zwanglänze",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "koSpecies": "듀란다몬"
   },
   "ouryumon": {
@@ -2008,6 +2071,7 @@
    "en": "Eiseiryuojin",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "koSpecies": "오류우몬"
   },
   "zanbamon": {
@@ -2021,6 +2085,7 @@
    "ko": "파직파직 가스",
    "en": "Crackling Gas",
    "kind": "electric",
+   "form": "orb",
    "koSpecies": "뿌요몬"
   },
   "puyoyomon": {
@@ -2091,6 +2156,7 @@
    "ko": "다크 퓨필",
    "en": "Dark Pupil",
    "kind": "beam",
+   "form": "laser",
    "tint": "black",
    "koSpecies": "블랙킹워매몬"
   },
@@ -2098,12 +2164,14 @@
    "ko": "크리스탈 프리저",
    "en": "Crystal Freezer",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "안피몬"
   },
   "vikemon": {
    "ko": "아크틱 블리자드",
    "en": "Arctic Blizzard",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "바이킹몬"
   },
   "gigaseadramon": {
@@ -2144,6 +2212,7 @@
    "en": "Corona-knuckle",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "tint": "heat",
    "koSpecies": "코로나몬"
   },
@@ -2157,6 +2226,7 @@
    "ko": "이블 스노어",
    "en": "Evil Snore",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic",
    "koSpecies": "파스코몬"
   },
@@ -2164,6 +2234,7 @@
    "ko": "대시 더블 클로",
    "en": "Dash Double Claw",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "가오가몬"
   },
   "firamon": {
@@ -2199,6 +2270,7 @@
    "en": "Gaoga Tornado",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "koSpecies": "마하가오가몬"
   },
   "grappuleomon": {
@@ -2221,6 +2293,7 @@
    "en": "Double Crescent Mirage",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "미라쥬가오가몬"
   },
   "apollomon": {
@@ -2378,6 +2451,7 @@
    "ko": "인섹 마인드",
    "en": "Insec-Mind",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic",
    "koSpecies": "엑서몬"
   },
@@ -2398,6 +2472,7 @@
    "ko": "뇌격종",
    "en": "Lightning Heel",
    "kind": "electric",
+   "form": "strike",
    "koSpecies": "바우트몬"
   },
   "shootmon": {
@@ -2419,6 +2494,7 @@
    "en": "Rhythmic Arts",
    "kind": "melee",
    "form": "kick",
+   "vary": "combo",
    "koSpecies": "템포몬"
   },
   "climbmon": {
@@ -2440,6 +2516,7 @@
    "en": "Nito Seirai",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "koSpecies": "카즈치몬"
   },
   "shivamon": {
@@ -2461,6 +2538,7 @@
    "en": "Kishungouken",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "koSpecies": "슈라우드몬"
   },
   "mokumon": {
@@ -2526,12 +2604,14 @@
    "ko": "빅뱅 ･ 보이스",
    "en": "Big Bang Voice",
    "kind": "wave",
+   "form": "sound",
    "koSpecies": "볼케몬"
   },
   "lavogaritamon": {
    "ko": "메르다이나",
    "en": "Merudainā",
    "kind": "beam",
+   "form": "laser",
    "tint": "heat",
    "koSpecies": "라보가리타몬"
   },
@@ -2553,6 +2633,7 @@
    "ko": "다이나 ･ 캐논",
    "en": "Dyna Cannon",
    "kind": "beam",
+   "form": "multi",
    "koSpecies": "캐논드라몬"
   },
   "volcanicdramon": {
@@ -2688,6 +2769,7 @@
    "ko": "카이저 네일",
    "en": "Kaiser Nail",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "워가루몬(흑)"
   },
   "zdgarurumon": {
@@ -2709,6 +2791,7 @@
    "en": "Thousand Fist",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "koSpecies": "메르크리몬"
   },
   "pyonmon": {
@@ -2736,6 +2819,7 @@
    "ko": "아이 오브 나이트메어",
    "en": "Eye of Nightmare",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic",
    "koSpecies": "드라큐몬"
   },
@@ -2744,12 +2828,14 @@
    "en": "Jive",
    "kind": "melee",
    "form": "kick",
+   "vary": "combo",
    "koSpecies": "진바앙고라몬"
   },
   "dogmon": {
    "ko": "디스템 ･ 하울링",
    "en": "Distem Howling",
    "kind": "wave",
+   "form": "roar",
    "koSpecies": "도그몬"
   },
   "sangloupmon": {
@@ -2791,6 +2877,7 @@
    "ko": "블랙 사바스",
    "en": "Black Sabbath",
    "kind": "gaia",
+   "form": "nova",
    "tint": "dark",
    "koSpecies": "메피스몬"
   },
@@ -2812,6 +2899,7 @@
    "ko": "헬터 스켈터",
    "en": "Helter Skelter",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic",
    "koSpecies": "바스테몬"
   },
@@ -2826,6 +2914,7 @@
    "ko": "해가드 클러스터",
    "en": "Haggard Cluster",
    "kind": "gaia",
+   "form": "nova",
    "tint": "dark",
    "koSpecies": "플루토몬"
   },
@@ -2833,6 +2922,7 @@
    "ko": "크리스탈 레볼루션",
    "en": "Crystal Revolution",
    "kind": "ice",
+   "form": "pillar",
    "koSpecies": "그란드라큐몬"
   },
   "fufumon": {
@@ -2867,6 +2957,7 @@
    "ko": "트리플렉스 포스",
    "en": "Triplex Force",
    "kind": "beam",
+   "form": "multi",
    "koSpecies": "델타몬"
   },
   "numemon": {
@@ -2892,6 +2983,7 @@
    "ko": "러브 세레나데",
    "en": "Love Serenade",
    "kind": "wave",
+   "form": "sound",
    "koSpecies": "에테몬"
   },
   "tankdramon": {
@@ -2919,6 +3011,7 @@
    "ko": "잔꾀 부리기",
    "en": "Monkey Play",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic",
    "koSpecies": "킹에테몬"
   },
@@ -2948,18 +3041,21 @@
    "ko": "다이아몬드 더스트",
    "en": "Diamond Dust",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "하얀몬"
   },
   "hiyarimon": {
    "ko": "다이아몬드 더스트",
    "en": "Diamond Dust",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "히야리몬"
   },
   "blucomon": {
    "ko": "베이비 헤일",
    "en": "Baby Hail",
    "kind": "ice",
+   "form": "shard",
    "koSpecies": "블루코몬"
   },
   "yukidarumon": {
@@ -2972,6 +3068,7 @@
    "ko": "아이스 에이지",
    "en": "Ice Age",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "페일드라몬"
   },
   "hyougamon": {
@@ -3005,6 +3102,7 @@
    "en": "Lunatic Dance",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "크레세몬"
   },
   "frozomon": {
@@ -3025,18 +3123,21 @@
    "ko": "서몬 프로스트",
    "en": "Summon Frost",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "헥세블라우몬"
   },
   "frosvelgrmon": {
    "ko": "이노센스 블리자드",
    "en": "Innocence Blizzard",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "프로스베르그몬"
   },
   "ancientmegatheriumon": {
    "ko": "프리징 블리자드",
    "en": "Freezing Blizzard",
    "kind": "ice",
+   "form": "blizzard",
    "koSpecies": "에이션트메가테리우몬"
   },
   "pitchmon": {
@@ -3070,6 +3171,7 @@
    "ko": "얼음 화살",
    "en": "Ice Arrow",
    "kind": "ice",
+   "form": "shard",
    "koSpecies": "시드라몬"
   },
   "shellmon": {
@@ -3149,6 +3251,7 @@
    "ko": "소로 블루",
    "en": "Sorrow Blue",
    "kind": "wave",
+   "form": "sound",
    "koSpecies": "플레시오몬"
   },
   "sunamon": {
@@ -3238,6 +3341,7 @@
    "ko": "다이아몬드 머신건",
    "en": "Diamond Machine Gun",
    "kind": "ice",
+   "form": "shard",
    "koSpecies": "블래스트몬"
   },
   "dinorexmon": {
@@ -3340,6 +3444,7 @@
    "ko": "트릭 ･ 오어 ･ 트릿 ･ 윌리스",
    "en": "Trick or Treat Wallace",
    "kind": "gaia",
+   "form": "orbs",
    "koSpecies": "노블펌프몬"
   },
   "piemon": {
@@ -3389,6 +3494,7 @@
    "en": "Ran-gum Break",
    "kind": "melee",
    "form": "kick",
+   "vary": "combo",
    "koSpecies": "가무드라몬"
   },
   "geogreymon": {
@@ -3418,6 +3524,7 @@
    "en": "Mach Flicker",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "koSpecies": "아레스타드라몬"
   },
   "rizegreymon": {
@@ -3454,6 +3561,7 @@
    "en": "Judgment of the Blade",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "제스몬"
   },
   "breakdramon": {
@@ -3488,6 +3596,7 @@
    "ko": "피프스 러시",
    "en": "Fifth Rush",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "헉몬"
   },
   "baohuckmon": {
@@ -3495,6 +3604,7 @@
    "en": "Fif Cross",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "koSpecies": "바오헉몬"
   },
   "saviorhuckmon": {
@@ -3565,6 +3675,7 @@
    "ko": "유성 폭풍",
    "en": "Meteor Squall",
    "kind": "gaia",
+   "form": "orbs",
    "koSpecies": "스타몬"
   },
   "grottemon": {
@@ -3585,6 +3696,7 @@
    "ko": "코로나 블래스터",
    "en": "Corona Blaster",
    "kind": "beam",
+   "form": "multi",
    "tint": "gold",
    "koSpecies": "브리트라몬"
   },
@@ -3592,6 +3704,7 @@
    "ko": "헬리 스콜",
    "en": "Halley Squall",
    "kind": "gaia",
+   "form": "orbs",
    "koSpecies": "슈퍼스타몬"
   },
   "gigasmon": {
@@ -3604,6 +3717,7 @@
    "ko": "다크 익스플로젼",
    "en": "Dark Explosion",
    "kind": "gaia",
+   "form": "nova",
    "tint": "dark",
    "koSpecies": "다크슈퍼스타몬"
   },
@@ -3646,6 +3760,7 @@
    "ko": "페트라 파이어",
    "en": "Petra Fire",
    "kind": "wave",
+   "form": "psychic",
    "tint": "psychic",
    "koSpecies": "꼬끼몬"
   },
@@ -3654,6 +3769,7 @@
    "en": "Machine Gun Dance",
    "kind": "melee",
    "form": "kick",
+   "vary": "combo",
    "koSpecies": "알볼몬"
   },
   "zassoumon": {
@@ -3673,6 +3789,7 @@
    "ko": "길가메시 슬라이서",
    "en": "Gilgamesh Slicer",
    "kind": "claw",
+   "vary": "combo",
    "koSpecies": "슈츠몬"
   },
   "petaldramon": {
@@ -3686,6 +3803,7 @@
    "ko": "레인보우 샤워",
    "en": "Rainbow Shower",
    "kind": "beam",
+   "form": "multi",
    "tint": "prism",
    "koSpecies": "피콕몬"
   },
@@ -3721,6 +3839,7 @@
    "en": "Spiral Masquerade",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "로드나이트몬"
   },
   "bearmon": {
@@ -3740,6 +3859,7 @@
    "ko": "고드르르름",
    "en": "Tsurararara",
    "kind": "ice",
+   "form": "shard",
    "koSpecies": "챠크몬"
   },
   "gryzmon": {
@@ -3758,6 +3878,7 @@
    "ko": "고드름 막대",
    "en": "Icicle Rod",
    "kind": "ice",
+   "form": "shard",
    "koSpecies": "모털몬"
   },
   "daipenmon": {
@@ -3772,6 +3893,7 @@
    "en": "Avalanche Step",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "블리자몬"
   },
   "panjyamonxantibody": {
@@ -3805,6 +3927,7 @@
    "ko": "리히트 ･ 나겔",
    "en": "Licht Nagel",
    "kind": "claw",
+   "vary": "combo",
    "tint": "holy",
    "koSpecies": "스트라비몬"
   },
@@ -3820,6 +3943,7 @@
    "en": "Licht Sieger",
    "kind": "claw",
    "form": "slash",
+   "vary": "cross",
    "tint": "holy",
    "koSpecies": "볼프몬"
   },
@@ -3827,6 +3951,7 @@
    "ko": "그라우 레름",
    "en": "Grau Lärm",
    "kind": "wave",
+   "form": "roar",
    "tint": "smoke",
    "koSpecies": "도베르몬"
   },
@@ -3840,6 +3965,7 @@
    "ko": "트윈 넵튠",
    "en": "Twin Neptune",
    "kind": "claw",
+   "vary": "cross",
    "koSpecies": "가재드라몬"
   },
   "beowolfmon": {
@@ -3866,6 +3992,7 @@
    "ko": "제1곡《폴리포니》",
    "en": "No. 1 Polyphony",
    "kind": "wave",
+   "form": "sound",
    "tint": "psychic",
    "koSpecies": "세이렌몬"
   },
@@ -3888,6 +4015,7 @@
    "en": "Sharpness Claymore",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "에이션트가루몬"
   },
   "ancientmermaimon": {
@@ -3907,6 +4035,7 @@
    "ko": "하울링 헤르츠",
    "en": "Howling Hertz",
    "kind": "wave",
+   "form": "sound",
    "koSpecies": "카프리몬"
   },
   "kokabuterimon": {
@@ -3925,6 +4054,7 @@
    "ko": "토르 해머",
    "en": "Thor's Hammer",
    "kind": "electric",
+   "form": "strike",
    "koSpecies": "블리츠몬"
   },
   "mercuremon": {
@@ -3937,6 +4067,7 @@
    "ko": "콘덴서 스톰",
    "en": "Condenser Storm",
    "kind": "electric",
+   "form": "chain",
    "koSpecies": "라이노캅테리몬"
   },
   "bolgmon": {
@@ -3949,6 +4080,7 @@
    "ko": "럼블 블렌드 넘버(1~10)",
    "en": "Rumble Blend Number (1-10)",
    "kind": "gaia",
+   "form": "orbs",
    "tint": "prism",
    "koSpecies": "세피로트몬"
   },
@@ -3963,6 +4095,7 @@
    "ko": "캘러미티 썬더",
    "en": "Calamity Thunder",
    "kind": "electric",
+   "form": "strike",
    "koSpecies": "에이션트비트몬"
   },
   "grandiskuwagamon": {
@@ -3976,6 +4109,7 @@
    "ko": "라플라스의 악마",
    "en": "Laplace's Demon",
    "kind": "gaia",
+   "form": "nova",
    "tint": "psychic",
    "koSpecies": "에이션트와이즈몬"
   },
@@ -4030,6 +4164,7 @@
    "ko": "가이스트 아벤트",
    "en": "Geist Abend",
    "kind": "wave",
+   "form": "psychic",
    "tint": "dark",
    "koSpecies": "더스크몬"
   },
@@ -4037,6 +4172,7 @@
    "ko": "슈발츠 ･ 레르자츠",
    "en": "Schwarz Lehrsatz",
    "kind": "gaia",
+   "form": "nova",
    "tint": "dark",
    "koSpecies": "라이히몬"
   },
@@ -4092,6 +4228,7 @@
    "en": "Knuckle Fire",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "tint": "heat",
    "koSpecies": "화염드라몬"
   },
@@ -4107,6 +4244,7 @@
    "en": "Wind Seeker",
    "kind": "claw",
    "form": "slash",
+   "vary": "combo",
    "koSpecies": "하피몬"
   },
   "holsmon": {
@@ -4120,6 +4258,7 @@
    "en": "Teppou",
    "kind": "melee",
    "form": "punch",
+   "vary": "combo",
    "koSpecies": "콩고몬"
   },
   "lighdramon": {
@@ -4152,6 +4291,7 @@
    "ko": "여왕의 저주",
    "en": "Curse of the Queen",
    "kind": "beam",
+   "form": "laser",
    "tint": "crimson",
    "koSpecies": "네페르티몬"
   },
@@ -4160,6 +4300,7 @@
    "en": "Rodeo Gallop",
    "kind": "melee",
    "form": "kick",
+   "vary": "combo",
    "koSpecies": "페가수스몬"
   },
   "pucchiemon": {
@@ -4213,6 +4354,7 @@
    "ko": "스파크 윙",
    "en": "Spark Wing",
    "kind": "electric",
+   "form": "chain",
    "koSpecies": "썬더버드몬"
   },
   "rhinomon": {

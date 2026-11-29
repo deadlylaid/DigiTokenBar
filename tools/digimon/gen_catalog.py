@@ -277,8 +277,13 @@ def js_str(s):
 
 
 # The finer forms of the crowded shapes (the scene's FORMS; DigimonDexTests keeps the two equal).
-MOVE_FORMS = {"melee": ("punch", "kick", "tackle", "bite", "spin"), "claw": ("slash", "stab"), "fire": ("breath",),
-              "missile": ("bullets", "bomb", "cannon", "arrow", "spinner")}
+MOVE_FORMS = {"melee": ("punch", "kick", "tackle", "bite", "spin"), "claw": ("slash", "stab"), "fire": ("breath", "tornado", "meteor"),
+              "missile": ("bullets", "bomb", "cannon", "arrow", "spinner"), "electric": ("strike", "orb", "chain"),
+              "ice": ("shard", "blizzard", "pillar"), "beam": ("laser", "cannon", "multi"), "wave": ("sound", "psychic", "roar"),
+              "gaia": ("orbs", "nova")}
+# Variations (`vary`): a combo repeats a punch, kick or claw move; a cross crosses a claw move.
+MOVE_VARY = {("melee", "punch"): ("combo",), ("melee", "kick"): ("combo",), ("claw", "slash"): ("combo", "cross"),
+             ("claw", None): ("combo", "cross")}
 
 # Signature moves drawn as their own effect (the scene's SIGS; DigimonDexTests keeps the two equal).
 MOVE_SIGNATURES = ("cocytus", "garurucannon", "royalsaber", "sevenheavens", "starlight", "gigablaster", "thornwhip",
@@ -298,11 +303,14 @@ def write_moves(keys):
             tint = f", tint: {js_str(m['tint'])}" if m.get("tint") else ""
             form = f", form: {js_str(m['form'])}" if m.get("form") else ""
             sig = f", sig: {js_str(m['sig'])}" if m.get("sig") else ""
+            vary = f", vary: {js_str(m['vary'])}" if m.get("vary") else ""
+            if m.get("vary") and m["vary"] not in MOVE_VARY.get((m["kind"], m.get("form")), ()):
+                raise SystemExit(f"{k}: vary {m['vary']} does not fit {m['kind']}/{m.get('form')}")
             if m.get("sig") and m["sig"] not in MOVE_SIGNATURES:
                 raise SystemExit(f"{k}: no signature {m['sig']}")
             if m.get("form") and m["form"] not in MOVE_FORMS.get(m["kind"], ()):
                 raise SystemExit(f"{k}: form {m['form']} is not a form of {m['kind']}")
-            rows.append(f"  {k}: {{ko: {js_str(m['ko'])}, en: {js_str(m['en'])}, kind: {js_str(m['kind'])}{form}{tint}{sig}}},")
+            rows.append(f"  {k}: {{ko: {js_str(m['ko'])}, en: {js_str(m['en'])}, kind: {js_str(m['kind'])}{form}{vary}{tint}{sig}}},")
     body = "\n".join(rows)
     if '"""#' in body or "\\#(" in body:
         raise SystemExit("a move name would break the Swift raw string")

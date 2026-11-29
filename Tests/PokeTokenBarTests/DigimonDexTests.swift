@@ -65,7 +65,9 @@ final class DigimonDexTests: XCTestCase {
         for m in table.matches(of: /(\w+): \[([^\]]*)\]/) {
             forms[String(m.output.1)] = Set(m.output.2.matches(of: /'(\w+)'/).map { String($0.output.1) })
         }
-        XCTAssertEqual(forms.keys.sorted(), ["claw", "fire", "melee", "missile"])
+        XCTAssertEqual(forms.keys.sorted(), ["beam", "claw", "electric", "fire", "gaia", "ice", "melee", "missile", "wave"])
+        // A variation is one the scene draws, and both are used.
+        XCTAssertEqual(Set(page.matches(of: /, vary: '(\w+)'/).map { String($0.output.1) }), ["combo", "cross"])
         var used: Set<String> = []
         for m in page.matches(of: /\n  (\w+): \{ko: [^\n]*?kind: '(\w+)', form: '(\w+)'/) {
             XCTAssertTrue(forms[String(m.output.2)]?.contains(String(m.output.3)) == true, "\(m.output.1): \(m.output.3) is no form of \(m.output.2)")
