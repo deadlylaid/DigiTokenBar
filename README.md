@@ -100,8 +100,10 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   Each line shows how many of it you have raised; raise them all, the ones met only with a friend's
   Jogress too, for the line's badge.
 - **Feed and play:** give it a piece of meat or throw it a ball with the two buttons on the popover's
-  scene, or right-click the desktop pet. It eats or chases and kicks the ball, then shows hearts. Just for
-  fun: no experience, and after three of either in ten minutes it says it is full or tired.
+  scene, or right-click the desktop pet. It eats or chases and kicks the ball, then shows hearts. No
+  experience, and after three of either in ten minutes it says it is full or tired. Now and then it is
+  surprised instead (three times in ten): a surprise point, up to three a day. One stroke in ten on the
+  desktop pet surprises it too, and the first such surprise of the day gives a point.
 - **Desktop pet and menu bar:** the Digimon on your desktop (Settings → Desktop pet) and in the
   menu bar, with its growth %. Rub it with the pointer for hearts, double-click to make it jump, and
   pick a small, medium or large size. Settings → Digimon → Stay in place keeps it in the middle instead

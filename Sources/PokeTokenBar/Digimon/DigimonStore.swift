@@ -318,6 +318,15 @@ final class DigimonStore {
 
     /// Ten surprise points for a charm of `attribute`. False with fewer points or while one waits.
     @discardableResult
+    /// A stroke, a treat or a ball (step 28): whether it surprised the Digimon, and the point it gave.
+    func touchSurprise(_ kind: TouchKind) -> TouchResult {
+        var next = saved
+        let result = engine.touchSurprise(&next.digimon, kind, at: clock())
+        if result.points > 0 { AppLog.write("digimon surprised by \(kind.rawValue): +\(result.points)") }
+        commit(next, [])
+        return result
+    }
+
     func buyCharm(_ attribute: DigimonAttribute) -> Bool {
         var next = saved
         guard engine.buyCharm(&next.digimon, attribute) else { return false }

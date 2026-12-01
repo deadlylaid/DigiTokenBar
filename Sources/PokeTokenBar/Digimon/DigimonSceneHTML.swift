@@ -799,7 +799,7 @@ class Pet {
     fx = Math.max(2, Math.min(this.worldW - 14, fx));
     this.facing = side;
     this.chip = {x: fx, y: -14, vy: 0, landed: false, bites: 0, fromRight: side < 0, shrink: 0};
-    if (meat) Object.assign(this.chip, {meat: true, say: meat.say || null});   // hand-fed (step 25)
+    if (meat) Object.assign(this.chip, {meat: true, say: meat.say || null, surprise: meat.surprise || null});   // hand-fed (step 25)
     this.enter('eat', {});
   }
   // ---- Hand care (step 25): food and a ball from the user. Nothing is earned; it is only for fun. ----
@@ -808,6 +808,14 @@ class Pet {
     const b = this.bb(), cx = this.x + (b.l + b.r) / 2, top = this.ground() - (b.b - b.t) - this.y;
     for (let i = 0; i < 4; i++) this.loves.push({x: cx + rand(-9, 9), y: top + rand(0, 6), vx: rand(-5, 5), t: -i * 140, life: 1100});
     if (text) this.callout = {text, t: 0, life: 1500};
+  }
+  // Surprised by a touch (step 28): "!" over its head, a startled hop and its word (with the point it gave).
+  startle(text) {
+    this.touch();
+    if (this.state === 'sleep') this.wake();
+    this.excl = 900;
+    if (this.canAct()) this.enter('hop', {h: this.hopH * .9, dur: 420});
+    if (text) this.callout = {text, t: 0, life: 1700};
   }
   // Too much in a short while (the app counts): it says so instead.
   refuse(text) {
@@ -819,8 +827,9 @@ class Pet {
     if (c.full) { this.refuse(c.text); return; }
     if (this.isEgg()) { if (this.canAct()) this.enter('wobble', {dur: 700}); return; }
     // Woken up, it eats once it has hopped awake; otherwise right away.
-    if (this.state === 'sleep') { this.wake(); setTimeout(() => this.feed({say: c.text}), 500); }
-    else this.feed({say: c.text});
+    const meat = {say: c.text, surprise: c.surprise || null};
+    if (this.state === 'sleep') { this.wake(); setTimeout(() => this.feed(meat), 500); }
+    else this.feed(meat);
   }
   // A ball thrown in from the far side: it runs after it and kicks it about, then is happy.
   toss(c) {
@@ -832,7 +841,8 @@ class Pet {
     const fromRight = this.x + (b.l + b.r) / 2 < W / 2;
     const B = {x: fromRight ? W - r - 2 : r + 2, y: gy - 26 * P, vx: (fromRight ? -1 : 1) * rand(70, 95), vy: -50, r, rot: 0};
     this.chip = null;
-    this.act = {kind: 'ball', P, fade: 0, ball: B, kicks: 0, phase: 'chase', pt: 0, kicked: false, thrown: true, say: c.text || null};
+    this.act = {kind: 'ball', P, fade: 0, ball: B, kicks: 0, phase: 'chase', pt: 0, kicked: false, thrown: true, say: c.text || null,
+                surprise: c.surprise || null};
     this.actAt = this.clock;
     this.enter('act', {});
   }
@@ -2397,7 +2407,11 @@ class Pet {
       if (a.phase === 'end') {
         idleBreath();
         a.fade = Math.min(1, a.pt / 500);
-        if (a.pt >= 500) { if (a.thrown) this.beHappy(a.say); this.enter('hop', {h: this.hopH * 1.1, dur: 520}); }
+        if (a.pt >= 500) {
+          if (a.thrown && a.surprise) { this.enter('idle'); this.startle(a.surprise); return; }
+          if (a.thrown) this.beHappy(a.say);
+          this.enter('hop', {h: this.hopH * 1.1, dur: 520});
+        }
         return;
       }
       if (this.t > 15000 || (a.kicks >= 3 && settled && a.pt > 400)) { a.phase = 'end'; a.pt = 0; return; }
@@ -2766,6 +2780,7 @@ class Pet {
         const bite = 420, n = Math.floor(k / bite), kk = k % bite;
         if (n >= 3) {
           const done = this.chip; this.chip = null;
+          if (done.meat && done.surprise) { this.startle(done.surprise); break; }
           if (done.meat) this.beHappy(done.say);
           this.enter('hop', {h: this.hopH * .6, dur: 460, then: () => this.enter('hop', {h: this.hopH * .4, dur: 380})}); break;
         }
@@ -3333,6 +3348,7 @@ window.app = {
     else if (c.type === 'drop') pet.drop((c.shift || 0) / pet.scale);
     else if (c.type === 'place') pet.place(c.offset || 0);
     else if (c.type === 'pat') pet.pat(c.text);
+    else if (c.type === 'surprised') pet.startle(c.text);
     else if (c.type === 'shift') pet.shiftBy((c.shift || 0) / pet.scale);
   },
 };

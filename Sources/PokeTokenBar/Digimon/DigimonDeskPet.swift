@@ -228,7 +228,13 @@ final class DigimonDeskPet {
         // Stroking: the same poll, no button down (dragging stops this poll through `tracking`).
         if strokes.feed(mouse, over: over, at: ProcessInfo.processInfo.systemUptime) {
             strokeCount += 1
-            let bubbles = DigimonText(language()).strokeBubbles
+            let t = DigimonText(language()), bubbles = t.strokeBubbles
+            // One stroke in ten surprises it instead of the hearts (step 28).
+            let result = hub.digimon.touchSurprise(.pat)
+            if result.surprised {
+                scene?.command(["type": "surprised", "text": t.surprisedText(result)])
+                return
+            }
             var cmd: [String: Any] = ["type": "pat"]
             // A bubble every other stroke, in turn; the hearts every time.
             if strokeCount % 2 == 1 { cmd["text"] = bubbles[(strokeCount / 2) % bubbles.count] }

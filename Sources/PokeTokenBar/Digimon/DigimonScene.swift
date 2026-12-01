@@ -336,13 +336,23 @@ final class DigimonSceneHub {
     /// A piece of meat for it, in every scene (they all show the same Digimon). Full: it says so instead.
     func handFeed(now: Date = Date()) {
         let ok = feeds.record(now), t = DigimonText(language)
-        broadcast(["type": "treat", "full": !ok, "text": ok ? t.treatYum : t.treatFull])
+        var cmd: [String: Any] = ["type": "treat", "full": !ok, "text": ok ? t.treatYum : t.treatFull]
+        if ok { surprise(&cmd, t) }
+        broadcast(cmd)
     }
 
     /// A ball thrown in for it. Tired of it: it says so instead.
     func throwBall(now: Date = Date()) {
         let ok = tosses.record(now), t = DigimonText(language)
-        broadcast(["type": "toss", "tired": !ok, "text": ok ? t.tossAgain : t.tossTired])
+        var cmd: [String: Any] = ["type": "toss", "tired": !ok, "text": ok ? t.tossAgain : t.tossTired]
+        if ok { surprise(&cmd, t) }
+        broadcast(cmd)
+    }
+
+    /// A treat or a ball may surprise it at the end instead of the hearts (step 28).
+    private func surprise(_ cmd: inout [String: Any], _ t: DigimonText) {
+        let result = digimon.touchSurprise(.care)
+        if result.surprised { cmd["surprise"] = t.surprisedText(result) }
     }
 
     /// A decoration tried on in the shop (step 22): shown in the scenes, not saved. nil when none.

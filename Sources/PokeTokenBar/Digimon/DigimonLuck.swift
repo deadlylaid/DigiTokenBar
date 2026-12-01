@@ -81,12 +81,21 @@ struct LuckBook: Codable, Sendable, Equatable {
     /// The last day that gave a stamp.
     var stampDay = ""
     var cardsCompleted = 0
-    /// Surprise points over all visits (`EvolutionEngine.surprisePoints`).
+    /// Surprise points over all visits (`EvolutionEngine.surprisePoints`) and touches (step 28), less those spent.
     var surprise = 0
+    /// Today's touches (step 28, `EvolutionEngine.touchSurprise`): the day, how many strokes and how many
+    /// treats or balls, and the points each gave today.
+    var touchDay = ""
+    var pats = 0
+    var cares = 0
+    var patPoints = 0
+    var carePoints = 0
 
     init() {}
 
-    private enum CodingKeys: String, CodingKey { case day, fortune, visits, stamps, stampDay, cardsCompleted, surprise }
+    private enum CodingKeys: String, CodingKey {
+        case day, fortune, visits, stamps, stampDay, cardsCompleted, surprise, touchDay, pats, cares, patPoints, carePoints
+    }
 
     /// Every field may be missing, and a fortune from a newer version reads as a clear day.
     init(from decoder: Decoder) throws {
@@ -98,6 +107,11 @@ struct LuckBook: Codable, Sendable, Equatable {
         stampDay = try c.decodeIfPresent(String.self, forKey: .stampDay) ?? ""
         cardsCompleted = try c.decodeIfPresent(Int.self, forKey: .cardsCompleted) ?? 0
         surprise = try c.decodeIfPresent(Int.self, forKey: .surprise) ?? 0
+        touchDay = try c.decodeIfPresent(String.self, forKey: .touchDay) ?? ""
+        pats = try c.decodeIfPresent(Int.self, forKey: .pats) ?? 0
+        cares = try c.decodeIfPresent(Int.self, forKey: .cares) ?? 0
+        patPoints = try c.decodeIfPresent(Int.self, forKey: .patPoints) ?? 0
+        carePoints = try c.decodeIfPresent(Int.self, forKey: .carePoints) ?? 0
     }
 }
 
