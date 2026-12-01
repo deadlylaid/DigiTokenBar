@@ -17,6 +17,17 @@ DATA = json.loads((HERE / "data" / "evolutions.json").read_text())
 OUT = ROOT / "Sources" / "PokeTokenBar" / "Digimon" / "DigimonCatalogData.swift"
 MOVES = json.loads((HERE / "data" / "moves.json").read_text())["moves"]
 MOVES_OUT = ROOT / "Sources" / "PokeTokenBar" / "Digimon" / "DigimonMovesData.swift"
+# The order friend codes list raised Digimon in (one bit each, BattleCode). A key keeps its place forever:
+# new species go on the end and removed ones keep theirs, so apps of other versions read the same bits.
+CODE_ORDER = HERE / "data" / "code-order.json"
+
+
+def code_order(keys):
+    order = json.loads(CODE_ORDER.read_text()) if CODE_ORDER.exists() else []
+    known = set(order)
+    order += [k for k in keys if k not in known]
+    CODE_ORDER.write_text(json.dumps(order, indent=1) + "\n")
+    return order
 
 # line id (a Child species key on the card), Vital Bracelet card name, egg spot color (RGB hex,
 # drawn in code), and which card when several share the name (roster size).
@@ -652,6 +663,9 @@ def main():
         entry.append(f"            conditions: [{', '.join(rows)}]),")
         rows_lines.append(entry)
     out += emit_array("lines", "[DigimonLine]", rows_lines, parts)
+    order = code_order([k for k, *_ in species])
+    out += ["    /// Species in the fixed order friend codes list raised ones in (tools/digimon/data/code-order.json).",
+            "    static let codeOrder = " + swift_str(" ".join(order)), ""]
     out += ["    // MARK: Parts (see emit_array in tools/digimon/gen_catalog.py)", ""] + parts + ["}", ""]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(out))

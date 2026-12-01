@@ -230,12 +230,12 @@ extension DigimonText {
         case .friendJogress(let routes):
             // "아르고몬 + 백신·프리 성숙기", one per route.
             let ways = routes.map { "\(name(catalog.species($0.from))) + \(jogressPartner($0, catalog: catalog))" }.orderedUnique()
-            return ko ? "친구와 합체해야 만날 수 있어요. 단계를 다 채운 뒤 맞는 짝을 키우는 친구의 코드로 합체해요: \(ways.joined(separator: ", "))"
-                      : "Only a Jogress with a friend leads here. Once the stage is full, merge with a fitting friend's code: \(ways.joined(separator: ", "))"
+            return ko ? "친구와 합체해야 만날 수 있어요. 단계를 다 채운 뒤, 맞는 짝을 지금 키우거나 키워 본 친구의 코드로 합체해요: \(ways.joined(separator: ", "))"
+                      : "Only a Jogress with a friend leads here. Once the stage is full, merge with the code of a friend who raises or raised a fitting partner: \(ways.joined(separator: ", "))"
         case .specialJogress(let partners):
             let names = partners.map { name(catalog.species($0)) }.joined(separator: ", ")
-            return ko ? "\(names)를 모두 키워 본 적이 있으면, 궁극체를 다 채운 뒤 친구의 짝 디지몬 코드로 합체 진화해요."
-                      : "Once you have raised \(names), a full Ultimate merges into this with a friend's code for its partner."
+            return ko ? "\(names)를 모두 키워 본 적이 있으면, 궁극체를 다 채운 뒤 짝 디지몬을 키우거나 키워 본 친구의 코드로 합체 진화해요."
+                      : "Once you have raised \(names), a full Ultimate merges into this with the code of a friend who raises or raised its partner."
         case .digimental(let d, let other):
             // "디지멘탈" ends in ㄹ, so the subject particle is 이.
             guard let other else { return ko ? "\(digimental(d))이 있으면 진화할 수 있어요." : "Evolves with the \(digimental(d))." }

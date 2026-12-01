@@ -52,8 +52,8 @@ struct DigimonText {
         return h > 0 ? "\(h) h \(m) min left" : "\(m) min left"
     }
     var jogressExplain: String {
-        ko ? "합체하려면 위 짝 조건에 맞는 디지몬을 키우는 친구의 코드가 필요해요. 친구 앱 홈의 이름 옆에 단계와 속성이 나와요. 친구가 배틀 칸의 '내 코드 복사'로 보낸 코드를 복사한 뒤 '받은 코드로 합체'를 눌러 주세요. 안 맞는 코드는 써도 없어지지 않아요. 시간이 지나면 평소처럼 진화하고, 기다리는 동안 쌓인 경험치는 다음 단계로 넘어가요."
-           : "A Jogress needs a code from a friend raising a Digimon that fits a partner above. Their home shows its level and attribute next to its name. Copy the code they made with 'Copy my code' under Battle, then press 'Jogress with a code'. A code that does not fit is not used up. When time runs out it evolves as usual; EXP earned while waiting carries over."
+        ko ? "합체하려면 친구의 코드가 필요해요. 친구가 지금 키우는 디지몬이나 예전에 키워 본 디지몬 중에 위 짝 조건에 맞는 것이 있으면 돼요. 친구가 배틀 칸의 '내 코드 복사'로 보낸 코드를 복사한 뒤 '받은 코드로 합체'를 눌러 주세요. 안 맞는 코드는 써도 없어지지 않아요. 친구 앱이 예전 버전이면 지금 키우는 디지몬만 코드에 들어가요. 시간이 지나면 평소처럼 진화하고, 기다리는 동안 쌓인 경험치는 다음 단계로 넘어가요."
+           : "A Jogress needs a friend's code: the Digimon they raise now, or any they raised before, must fit a partner above. Copy the code they made with 'Copy my code' under Battle, then press 'Jogress with a code'. A code that does not fit is not used up. An older version of the app puts only the Digimon raised now in its code. When time runs out it evolves as usual; EXP earned while waiting carries over."
     }
     /// The partner a route needs: a named Digimon, or attributes and a level ("백신·프리 성숙기").
     func jogressPartner(_ jogress: DigimonJogress, catalog: DigimonCatalog) -> String {
@@ -120,7 +120,8 @@ struct DigimonText {
         case JogressError.partnerDoesNotFit(let key):
             let s = catalog.species(key)
             let what = [s.map { level($0.level) }, s.flatMap { attribute($0.attribute) }].compactMap { $0 }.joined(separator: " · ")
-            return ko ? "짝이 맞지 않아요. 받은 코드의 디지몬: \(name(s)) (\(what))" : "Not a fitting partner. The code holds \(name(s)) (\(what))."
+            return ko ? "짝이 맞지 않아요. 친구가 지금 키우는 \(name(s)) (\(what))도, 친구가 키워 본 디지몬도 짝 조건에 맞지 않아요."
+                      : "Not a fitting partner: neither \(name(s)) (\(what)), raised now, nor any Digimon your friend raised before fits."
         case JogressError.alreadyUsed: return ko ? "이미 합체에 쓴 코드예요." : "That code was already used for a Jogress."
         case BattleCodeError.notACode:
             return ko ? "클립보드에 코드가 없어요. 친구가 보낸 코드(DTB1.로 시작)를 복사한 뒤 눌러 주세요."
@@ -154,8 +155,8 @@ struct DigimonText {
            : "Practice: 5 a day against wild Digimon of the same level. With another user, send each other your codes; copy theirs and press 'Battle a code' and both apps play the same battle. A code battle counts three. Battles give no EXP, only the card's battle and win-ratio requirements."
     }
     var codeCopied: String {
-        ko ? "내 배틀 코드를 복사했어요. 상대에게 보내고, 상대 코드도 받아서 '받은 코드로 배틀'을 눌러 주세요."
-           : "Your battle code is copied. Send it, then copy theirs and press 'Battle a code'."
+        ko ? "내 코드를 복사했어요. 상대에게 보내고, 상대 코드도 받아서 '받은 코드로 배틀'을 눌러 주세요. 코드에는 키워 본 디지몬 목록도 들어가서, 친구가 합체 짝으로 쓸 수 있어요."
+           : "Your code is copied. Send it, then copy theirs and press 'Battle a code'. It also lists the Digimon you have raised, for a friend's Jogress."
     }
     func battleResult(_ outcome: DigimonStore.BattleOutcome, foeName: String) -> String {
         let score = "\(outcome.result.myHits) : \(outcome.result.foeHits)"

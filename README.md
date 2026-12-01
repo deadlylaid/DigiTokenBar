@@ -77,9 +77,9 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
    surprise points); three of a kind make a Digimental. The golden Digimentals of Miracles and Fate
    come whole, rarely, and skip stages (V-mon → Magnamon).
 5. **Jogress with a friend.** When a stage that has a Jogress on its card is full, your Digimon waits
-   up to 24 hours for a friend's code (the same code as for battles). If the friend's Digimon fits a
-   partner the card names ("a Virus Perfect", or "Angemon"), they merge, and the scene shows the
-   friend's Digimon walking in. Without a code, or with "Evolve without it", it grows as usual; EXP
+   up to 24 hours for a friend's code (the same code as for battles). If the Digimon the friend raises
+   now, or any they raised before, fits a partner the card names ("a Virus Perfect", or "Angemon"),
+   they merge, and the scene shows that Digimon walking in. Without a code, or with "Evolve without it", it grows as usual; EXP
    earned while waiting carries over. Named Ultimate merges (War Greymon + Metal Garurumon = Omegamon,
    and ten more) also need the partner raised before.
 6. **Graduate.** A full Ultimate graduates into your dex, and a new egg arrives.
@@ -114,7 +114,7 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   chat, and paste theirs: both apps play the same battle, no server needed. Five practice battles a
   day against wild Digimon count too. Battles give no EXP; they fill the card's battle and
   win-ratio requirements. Friends use the same code for a Jogress. The code holds only a random player
-  number and your Digimon.
+  number, your Digimon and the list of Digimon you have raised.
 - **Today:** every day has a fortune (clear, bug swarm, fighting spirit, busy day, meteor shower), and
   visiting Digimon drop by. Most come from your dex; one in a hundred is a Digimon you have never seen,
   which then stays in the dex as "met". Visitors add surprise points, spent in the shop. Each day you code adds a stamp;

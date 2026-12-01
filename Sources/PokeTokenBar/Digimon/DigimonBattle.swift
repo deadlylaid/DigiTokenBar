@@ -15,6 +15,9 @@ struct BattleFighter: Codable, Equatable, Sendable {
     var day: String
     var nonce: UInt64
     var issuedAt: Date
+    /// Every Digimon the player has raised (step 27): a friend's Jogress may use any of them, not only
+    /// the one raised now. nil in a code from an app before it, and for a wild Digimon.
+    var raised: [String]? = nil
 }
 
 enum BattleSide: String, Equatable, Sendable { case me, foe }
@@ -131,11 +134,13 @@ enum BattleCode {
         var d: String
         var n: UInt64
         var i: Int64
+        /// The raised Digimon as bits in `DigimonCatalog.codeOrder` (base64url). An app before it ignores it.
+        var r: String?
     }
 
     static func encode(_ f: BattleFighter) -> String {
         let payload = Payload(p: f.player, s: f.species, l: f.level, t: f.training, st: f.stage, d: f.day, n: f.nonce,
-                              i: Int64(f.issuedAt.timeIntervalSince1970))
+                              i: Int64(f.issuedAt.timeIntervalSince1970), r: f.raised.map(raisedBits))
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let body = base64URL((try? encoder.encode(payload)) ?? Data())
@@ -161,7 +166,31 @@ enum BattleCode {
         let player = String(p.p.prefix(64))
         guard !player.isEmpty, player != "wild" else { throw BattleCodeError.unsupported }
         return BattleFighter(player: player, species: species.key, level: species.level, training: min(max(p.t, 0), 100),
-                             stage: p.st, day: String(p.d.prefix(10)), nonce: p.n, issuedAt: issued)
+                             stage: p.st, day: String(p.d.prefix(10)), nonce: p.n, issuedAt: issued,
+                             raised: p.r.map { raised(fromBits: $0, catalog: catalog) })
+    }
+
+    /// One bit per species in the fixed code order: about 110 characters for the whole catalog.
+    static func raisedBits(_ keys: [String]) -> String {
+        let index = DigimonCatalog.codeIndex
+        var bytes = [UInt8](repeating: 0, count: (DigimonCatalog.codeOrder.count + 7) / 8)
+        for key in keys { if let i = index[key] { bytes[i / 8] |= 1 << UInt8(i % 8) } }
+        while bytes.last == 0 { bytes.removeLast() }
+        return base64URL(Data(bytes))
+    }
+
+    /// The species this catalog knows (bits past its order, from a newer app, are left out), sorted.
+    static func raised(fromBits text: String, catalog: DigimonCatalog) -> [String] {
+        guard let data = fromBase64URL(text) else { return [] }
+        let order = DigimonCatalog.codeOrder
+        var keys: [String] = []
+        for (n, byte) in data.prefix((order.count + 7) / 8).enumerated() where byte != 0 {
+            for bit in 0..<8 where byte & (1 << UInt8(bit)) != 0 {
+                let i = n * 8 + bit
+                if i < order.count, catalog.species(order[i]) != nil { keys.append(order[i]) }
+            }
+        }
+        return keys.sorted()
     }
 
     private static func check(_ body: String) -> String {

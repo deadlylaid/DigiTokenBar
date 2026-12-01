@@ -666,13 +666,15 @@ extension EvolutionEngine {
         let day = dayKey(now)
         let stage = Int64(state.partner.stageStartedAt?.timeIntervalSince1970 ?? 0)
         var book = state.battleBook ?? BattleBook()
-        if let code = book.myCode, code.species == key, code.stage == stage, code.day == day, code.player == player {
+        let raised = state.dex.sorted()
+        if let code = book.myCode, code.species == key, code.stage == stage, code.day == day, code.player == player,
+           code.raised == raised {
             return code
         }
         let p = performance(for: state, at: now)
         let code = BattleFighter(player: player, species: key, level: species.level,
                                  training: Int(((p.vital + p.trophies) / 2 * 100).rounded()), stage: stage, day: day,
-                                 nonce: DigimonBattle.fnv1a("\(player)|\(stage)|\(day)|\(key)"), issuedAt: now)
+                                 nonce: DigimonBattle.fnv1a("\(player)|\(stage)|\(day)|\(key)"), issuedAt: now, raised: raised)
         book.myCode = code
         state.battleBook = book
         return code
@@ -765,23 +767,30 @@ extension EvolutionEngine {
     }
 
     /// Merges with the friend's Digimon in the first code in `code`. On every card a partner fits at
-    /// most one result per Digimon (`testAPartnerFitsAtMostOneResult`), so the code decides it.
+    /// most one result per Digimon (`testAPartnerFitsAtMostOneResult`), so the code decides it: the one the
+    /// friend raises now when it fits, else the first route (card order) that one the friend raised before
+    /// fits (step 27; it was the one raised now only, so both had to be at the right stage at once).
     func jogress(_ state: inout DigimonState, code: String, at now: Date) throws -> (partner: BattleFighter, events: [DigimonEvent]) {
         guard isJogressOpen(state), let current = state.partner.speciesKey else { throw JogressError.notOpen }
         let partner = try BattleCode.decode(code, catalog: catalog, now: now)
         guard partner.player != state.playerID else { throw BattleCodeError.ownCode }
         let seen = "\(partner.player):\(partner.nonce)"
         guard !(state.jogressCodes ?? []).contains(seen) else { throw JogressError.alreadyUsed }
-        // `decode` already refused a Digimon this catalog does not know.
-        let species = catalog.species(partner.species)
-        guard let to = jogressOptions(for: state).first(where: { species.map($0.accepts) == true })?.to else {
-            throw JogressError.partnerDoesNotFit(species: partner.species)
-        }
+        // `decode` already refused a Digimon this catalog does not know (and leaves out raised ones it does not).
+        let options = jogressOptions(for: state)
+        let raisingNow = catalog.species(partner.species)
+        let before = (partner.raised ?? []).compactMap(catalog.species)
+        let match: (to: String, with: String)? = raisingNow.flatMap { s in options.first(where: { $0.accepts(s) }).map { ($0.to, s.key) } }
+            ?? options.lazy.compactMap { o in before.first(where: o.accepts).map { (o.to, $0.key) } }.first
+        guard let (to, with) = match else { throw JogressError.partnerDoesNotFit(species: partner.species) }
         state.jogressCodes = Array(((state.jogressCodes ?? []) + [seen]).suffix(BattleBook.limit))
         // Its .evolved is told as the merge; what follows it (a line completed) is kept.
         let raised = evolve(&state, to: to, at: now).dropFirst()
-        let events: [DigimonEvent] = [.jogressed(from: current, partner: partner.species, to: to)] + raised + settle(&state, at: now)
-        return (partner, events)
+        let events: [DigimonEvent] = [.jogressed(from: current, partner: with, to: to)] + raised + settle(&state, at: now)
+        var merged = partner
+        merged.species = with
+        merged.level = catalog.species(with)?.level ?? partner.level
+        return (merged, events)
     }
 
     /// Grows as usual now instead of waiting for a friend's code.

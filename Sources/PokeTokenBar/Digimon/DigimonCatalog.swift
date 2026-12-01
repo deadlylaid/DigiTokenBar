@@ -176,3 +176,10 @@ struct DigimonCatalog: Sendable {
         }
     }
 }
+
+extension DigimonCatalog {
+    /// The fixed order friend codes list raised Digimon in (step 27; generated, append-only).
+    static let codeOrder: [String] = DigimonCatalogData.codeOrder.split(separator: " ").map(String.init)
+    static let codeIndex: [String: Int] = Dictionary(codeOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+}
+
