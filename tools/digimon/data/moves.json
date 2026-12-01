@@ -1107,7 +1107,7 @@
   "patamon": {
    "ko": "공기 팡",
    "en": "Air Shot",
-   "kind": "fire",
+   "kind": "wind",
    "koSpecies": "파닥몬"
   },
   "ankylomon": {
@@ -1823,8 +1823,8 @@
   "arcturusmon": {
    "ko": "블랙 데스",
    "en": "Black Death",
-   "kind": "melee",
-   "form": "spin",
+   "kind": "claw",
+   "form": "stab",
    "tint": "poison",
    "koSpecies": "아크투루스몬"
   },
@@ -1991,13 +1991,16 @@
   "sakumon": {
    "ko": "서걱",
    "en": "Sakkuri",
-   "kind": "fire",
+   "kind": "claw",
+   "form": "slash",
    "koSpecies": "사쿠몬"
   },
   "sakuttomon": {
    "ko": "서걱서걱",
    "en": "Sakusaku",
-   "kind": "fire",
+   "kind": "claw",
+   "form": "slash",
+   "vary": "combo",
    "koSpecies": "사쿳토몬"
   },
   "zubamon": {
@@ -2863,8 +2866,9 @@
   "sangloupmon": {
    "ko": "스티커 블레이드",
    "en": "Sticker Blade",
-   "kind": "claw",
-   "form": "stab",
+   "kind": "missile",
+   "form": "bullets",
+   "tint": "metal",
    "koSpecies": "상굴몬"
   },
   "publimon": {
@@ -3226,7 +3230,8 @@
   "mermaimon": {
    "ko": "참 플런더",
    "en": "Charm Plunder",
-   "kind": "melee",
+   "kind": "claw",
+   "form": "stab",
    "tint": "gold",
    "koSpecies": "인어몬"
   },
@@ -3239,7 +3244,8 @@
   "piranimon": {
    "ko": "크루얼 인바이트",
    "en": "Cruel Invite",
-   "kind": "melee",
+   "kind": "claw",
+   "form": "stab",
    "koSpecies": "피라니몬"
   },
   "dagomon": {
@@ -3809,7 +3815,7 @@
   "jetsilphymon": {
    "ko": "제트 빈터",
    "en": "Jet Binter",
-   "kind": "missile",
+   "kind": "wind",
    "koSpecies": "제트실피드몬"
   },
   "shutumon": {
@@ -3946,7 +3952,8 @@
   "dynasmon": {
    "ko": "드래곤즈 로어",
    "en": "Dragon's Roar",
-   "kind": "fire",
+   "kind": "beam",
+   "form": "multi",
    "tint": "prism",
    "koSpecies": "듀나스몬"
   },
@@ -4241,7 +4248,8 @@
   "dinotigermon": {
    "ko": "그라운드 팡",
    "en": "Ground Fang",
-   "kind": "claw",
+   "kind": "melee",
+   "form": "bite",
    "koSpecies": "다이노타이거몬"
   },
   "digmon": {
