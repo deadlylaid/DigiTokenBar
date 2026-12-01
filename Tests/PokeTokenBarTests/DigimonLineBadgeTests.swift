@@ -74,13 +74,14 @@ final class DigimonLineBadgeTests: XCTestCase {
         XCTAssertEqual(events, [.evolved(from: f.from, to: f.to)] + expected)
     }
 
-    func testTheDexMenuShowsTheCountAndTheBadge() {
+    func testTheDexMenuShowsTheBadgeButNotTheCount() {
         let t = DigimonText(.ko)
         let total = Set(agumon.members).count
         let part = DigimonDex.lineProgress(agumon, dex: ["botamon", "koromon", "agumon"])
-        XCTAssertEqual(t.lineMenuName(agumon, catalog: catalog, graduated: 0, progress: part), "아구몬 · 3/\(total)")
+        XCTAssertEqual(t.lineMenuName(agumon, catalog: catalog, graduated: 0, progress: part), "아구몬")
         let full = DigimonDex.lineProgress(agumon, dex: Set(agumon.members))
-        XCTAssertEqual(t.lineMenuName(agumon, catalog: catalog, graduated: 2, progress: full), "🏅 아구몬 · \(total)/\(total) · 졸업 2번")
+        XCTAssertEqual(t.lineMenuName(agumon, catalog: catalog, graduated: 2, progress: full), "🏅 아구몬 · 졸업 2번")
+        XCTAssertEqual(full.raised, total)
         XCTAssertEqual(DigimonText(.en).lineCompletedSay("Agumon"), "Agumon line complete!")
     }
 

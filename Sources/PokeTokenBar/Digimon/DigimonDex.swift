@@ -260,13 +260,12 @@ extension DigimonText {
             return order == .orderedSame ? a.id < b.id : order == .orderedAscending
         }
     }
-    /// A line in the dex menu: 🏅 when complete, ◆ when a Digimental opens a route on it, how many of it
-    /// were raised (step 26) and how often it graduated.
+    /// A line in the dex menu: 🏅 when complete (step 26), ◆ when a Digimental opens a route on it, and how
+    /// often it graduated. The count raised is in the badge section only: in the menu it looked cluttered.
     func lineMenuName(_ line: DigimonLine, catalog: DigimonCatalog, graduated: Int, armor: Bool = false,
                       progress: DigimonDex.LineProgress? = nil) -> String {
         var name = (progress?.complete == true ? "\(DigimonText.badgeMark) " : "") + lineName(line, catalog: catalog)
             + (armor ? " \(DigimonText.armorMark)" : "")
-        if let progress { name += " · \(progress.raised)/\(progress.total)" }
         guard graduated > 0 else { return name }
         return ko ? "\(name) · 졸업 \(graduated)번" : "\(name) · \(graduated) graduated"
     }
