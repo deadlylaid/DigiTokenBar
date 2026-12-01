@@ -53,6 +53,16 @@ final class DigimonArmorEvolutionTests: XCTestCase {
 
     // MARK: Using, skipping, timing out
 
+    /// An Armor raised last tells the line badge too (step 26; using a Digimental once dropped it).
+    func testAnArmorThatRaisesTheLastOneCompletesTheLine() throws {
+        var s = full("vmon", "vmon", owned: [.courage: 1])
+        s.dex = Set(catalog.lines["vmon"]!.members).subtracting(["fladramon"])
+        engine.settle(&s, at: now)
+        let events = try engine.useDigimental(&s, to: "fladramon", at: now)
+        XCTAssertEqual(Array(events.prefix(2)), [.armorEvolved(from: "vmon", to: "fladramon", digimental: .courage),
+                                                 .lineCompleted(lineID: "vmon")])
+    }
+
     func testUsingSpendsExactlyOneAndEvolvesIntoTheArmor() throws {
         var s = full("vmon", "vmon", owned: [.courage: 2])
         engine.settle(&s, at: now)

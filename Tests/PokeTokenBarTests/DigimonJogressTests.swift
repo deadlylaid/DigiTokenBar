@@ -38,6 +38,18 @@ final class DigimonJogressTests: XCTestCase {
         return s
     }
 
+    /// Omegamon is often a line's last Digimon, and only a merge raises it: the merge tells the line badge
+    /// too (step 26; the merge once dropped everything its evolution told).
+    func testAMergeThatRaisesTheLastOneCompletesTheLine() throws {
+        let path = ["botamon", "koromon", "agumon", "greymon", "metalgreymon", "wargreymon"]
+        var s = full("wargreymon", line: "agumon", path: path)
+        s.dex = Set(catalog.lines["agumon"]!.members).subtracting(["omegamon"]).union(["metalgarurumon"])
+        XCTAssertEqual(engine.addUsage(&s, tokens: tokens, provider: "claude_code", at: t0), [.jogressOffered(options: ["omegamon"])])
+        let (_, events) = try engine.jogress(&s, code: friendCode("metalgarurumon", at: t0), at: t0)
+        XCTAssertEqual(Array(events.prefix(2)), [.jogressed(from: "wargreymon", partner: "metalgarurumon", to: "omegamon"),
+                                                 .lineCompleted(lineID: "agumon")])
+    }
+
     // MARK: Data
 
     func testJogressPartnersComeFromTheCardResearch() {

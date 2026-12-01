@@ -778,8 +778,9 @@ extension EvolutionEngine {
             throw JogressError.partnerDoesNotFit(species: partner.species)
         }
         state.jogressCodes = Array(((state.jogressCodes ?? []) + [seen]).suffix(BattleBook.limit))
-        _ = evolve(&state, to: to, at: now)   // its .evolved is told as the merge
-        let events: [DigimonEvent] = [.jogressed(from: current, partner: partner.species, to: to)] + settle(&state, at: now)
+        // Its .evolved is told as the merge; what follows it (a line completed) is kept.
+        let raised = evolve(&state, to: to, at: now).dropFirst()
+        let events: [DigimonEvent] = [.jogressed(from: current, partner: partner.species, to: to)] + raised + settle(&state, at: now)
         return (partner, events)
     }
 
@@ -838,8 +839,9 @@ extension EvolutionEngine {
         var bag = state.digimentals ?? DigimentalBag()
         bag.owned[option.digimental.rawValue] = bag.owned(option.digimental) - 1
         state.digimentals = bag
-        _ = evolve(&state, to: key, at: now)   // its .evolved is told as the armor evolution
-        return [.armorEvolved(from: current, to: key, digimental: option.digimental)] + settle(&state, at: now)
+        // Its .evolved is told as the armor evolution; what follows it (a line completed) is kept.
+        let raised = evolve(&state, to: key, at: now).dropFirst()
+        return [.armorEvolved(from: current, to: key, digimental: option.digimental)] + raised + settle(&state, at: now)
     }
 
     /// Grows as usual now instead of using a Digimental (it is kept).
