@@ -3323,6 +3323,7 @@ window.app = {
     else if (c.type === 'treat') pet.treat(c);
     else if (c.type === 'toss') pet.toss(c);
     else if (c.type === 'jump') pet.jump();
+    else if (c.type === 'lineDone') pet.beHappy(c.text);   // a line completed (step 26)
     else if (c.type === 'notice') pet.notice();
     else if (c.type === 'graduate') pet.graduate();
 

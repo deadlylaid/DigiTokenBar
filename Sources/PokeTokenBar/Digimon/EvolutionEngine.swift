@@ -609,13 +609,18 @@ struct EvolutionEngine: Sendable {
         state.jogressWait = nil
         state.armorWait = nil
         state.partner.path.append(key)
-        state.dex.insert(key)
+        let new = state.dex.insert(key).inserted
         state.eggOffer = nil   // hatched: the draw is used up
+        // Only a Digimon raised for the first time can complete a line, so a line complete before an
+        // update never celebrates again (step 26).
+        let completed: [DigimonEvent] = !new ? [] : catalog.lines.values
+            .filter { $0.members.contains(key) && DigimonDex.lineProgress($0, dex: state.dex).complete }
+            .map(\.id).sorted().map { .lineCompleted(lineID: $0) }
         if let previous {
             state.discoveredEvolutions.insert("\(previous)>\(key)")
-            return [.evolved(from: previous, to: key)]
+            return [.evolved(from: previous, to: key)] + completed
         }
-        return [.hatched(species: key)]
+        return [.hatched(species: key)] + completed
     }
 
     private func graduate(_ state: inout DigimonState, at date: Date) -> [DigimonEvent] {

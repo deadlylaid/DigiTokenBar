@@ -201,6 +201,15 @@ final class DigimonSceneHub {
                     target = nil
                 case .fragmentFound: target = nil   // the scene already showed the golden bug or the gift
                 case .choiceOffered, .jogressOffered, .armorOffered, .charmUsed: target = nil
+                case .lineCompleted(let lineID):
+                    // After the evolution that completed it: a jump, hearts and its word (step 26).
+                    let t = DigimonText(hub.language), catalog = hub.digimon.engine.catalog
+                    try? await Task.sleep(for: .seconds(1.6))
+                    hub.broadcast(["type": "jump"])
+                    hub.broadcast(["type": "lineDone",
+                                   "text": t.lineCompletedSay(catalog.lines[lineID].map { t.lineName($0, catalog: catalog) } ?? "")])
+                    try? await Task.sleep(for: .seconds(1.2))
+                    target = nil
                 case .armorEvolved(_, let to, let digimental):
                     target = to   // the usual evolution, into the Armor; a golden one with a golden sparkle
                     golden = digimental.isGolden

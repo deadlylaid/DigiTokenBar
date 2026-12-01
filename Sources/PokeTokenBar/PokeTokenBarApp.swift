@@ -354,6 +354,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             case .armorEvolved(let from, let to, let kind):
                 DigimonNotifier.post(kind.isGolden ? t.goldenArmorEvolvedTitle : t.armorEvolvedTitle,
                                      t.armorEvolvedBody(kind, from: name(from), to: name(to)))
+            case .lineCompleted(let lineID):
+                if let line = catalog.lines[lineID] {
+                    DigimonNotifier.post(t.lineCompletedTitle,
+                                         t.lineCompletedBody(t.lineName(line, catalog: catalog), Set(line.members).count))
+                }
             case .newEgg, .stampCardFull, .fragmentFound, .charmUsed:
                 break
             }

@@ -176,4 +176,8 @@ enum DigimonEvent: Equatable, Sendable {
     /// The evolution charm made a difference to a chance evolution and was used up (step 19). It
     /// comes right before that `.evolved`.
     case charmUsed(DigimonAttribute)
+    /// Every member of this line has now been raised (step 26): a badge in the dex. Comes right after the
+    /// `.hatched` or `.evolved` that raised the last one; one per line when a Digimon shared by several
+    /// lines completes more than one.
+    case lineCompleted(lineID: String)
 }

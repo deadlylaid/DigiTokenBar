@@ -214,7 +214,7 @@ final class DigimonStoreTests: XCTestCase {
             let growth = events.filter {
                 switch $0 {
                 case .hatched, .evolved, .graduated, .newEgg, .choiceOffered, .jogressOffered, .jogressed,
-                     .armorOffered, .armorEvolved, .charmUsed: return true
+                     .armorOffered, .armorEvolved, .charmUsed, .lineCompleted: return true
                 case .visited, .stampCardFull, .fragmentFound, .digimentalMade, .goldenDigimental: return false
                 }
             }

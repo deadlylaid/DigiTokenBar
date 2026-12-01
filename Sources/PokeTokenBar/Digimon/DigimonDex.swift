@@ -88,6 +88,19 @@ struct DigimonDex {
         }
     }
 
+    /// A line's members raised so far (step 26). Complete when all are, friend-only ones too: a badge.
+    struct LineProgress: Equatable {
+        let lineID: String
+        let raised: Int
+        let total: Int
+        var complete: Bool { total > 0 && raised == total }
+    }
+
+    static func lineProgress(_ line: DigimonLine, dex: Set<String>) -> LineProgress {
+        let members = Set(line.members)
+        return LineProgress(lineID: line.id, raised: members.intersection(dex).count, total: members.count)
+    }
+
     /// Species raised so far out of every species in the catalog's lines (shared ones count once).
     static func progress(state: DigimonState, catalog: DigimonCatalog) -> (seen: Int, total: Int) {
         let all = Set(catalog.lines.values.flatMap(\.members))
@@ -247,13 +260,34 @@ extension DigimonText {
             return order == .orderedSame ? a.id < b.id : order == .orderedAscending
         }
     }
-    /// A line in the dex menu, with how often it graduated.
-    /// A line in the dex menu, with how often it graduated and ◆ when a Digimental opens a route on it.
-    func lineMenuName(_ line: DigimonLine, catalog: DigimonCatalog, graduated: Int, armor: Bool = false) -> String {
-        let name = lineName(line, catalog: catalog) + (armor ? " \(DigimonText.armorMark)" : "")
+    /// A line in the dex menu: 🏅 when complete, ◆ when a Digimental opens a route on it, how many of it
+    /// were raised (step 26) and how often it graduated.
+    func lineMenuName(_ line: DigimonLine, catalog: DigimonCatalog, graduated: Int, armor: Bool = false,
+                      progress: DigimonDex.LineProgress? = nil) -> String {
+        var name = (progress?.complete == true ? "\(DigimonText.badgeMark) " : "") + lineName(line, catalog: catalog)
+            + (armor ? " \(DigimonText.armorMark)" : "")
+        if let progress { name += " · \(progress.raised)/\(progress.total)" }
         guard graduated > 0 else { return name }
         return ko ? "\(name) · 졸업 \(graduated)번" : "\(name) · \(graduated) graduated"
     }
+    // Line badges (step 26).
+    static let badgeMark = "🏅"
+    var badgesTitle: String { ko ? "줄기 배지" : "Line badges" }
+    func badgesCount(_ done: Int, _ total: Int) -> String { ko ? "\(done)/\(total)개 완성" : "\(done) of \(total) complete" }
+    var badgesHint: String {
+        ko ? "줄기의 디지몬을 모두 키우면 배지를 받아요. 친구와 합체해야 만나는 디지몬도 들어가요."
+           : "Raise every Digimon of a line for its badge, the ones met only with a friend's Jogress too."
+    }
+    func badgeHelp(_ name: String, _ progress: DigimonDex.LineProgress) -> String {
+        progress.complete ? (ko ? "\(name) 줄기 완성" : "\(name) line complete")
+                          : (ko ? "\(name) 줄기 \(progress.raised)/\(progress.total) · 눌러서 보기" : "\(name) line \(progress.raised)/\(progress.total) · click to open")
+    }
+    var lineCompletedTitle: String { ko ? "줄기 완성!" : "Line complete!" }
+    func lineCompletedBody(_ name: String, _ total: Int) -> String {
+        ko ? "\(name) 줄기의 디지몬 \(total)마리를 모두 키웠어요. 도감에 배지가 생겼어요."
+           : "You have raised all \(total) Digimon of the \(name) line. Its badge is in the dex."
+    }
+    func lineCompletedSay(_ name: String) -> String { ko ? "\(name) 줄기 완성!" : "\(name) line complete!" }
     var chooseEggTitle: String { ko ? "어떤 알을 키울까요?" : "Which egg will you raise?" }
     var chooseEggHint: String { ko ? "부화하기 전까지 바꿀 수 있어요." : "You can switch until it hatches." }
     var raisedLinesMenu: String { ko ? "키워 본 줄기에서 고르기" : "Pick a line you've raised" }
@@ -339,6 +373,7 @@ struct DigimonDexView: View {
                             grid(title: t.level(row.level), entries: row.entries)
                         }
                     }
+                    if !query.isActive { badges }
                     if !query.isActive, !digimon.state.graduates.isEmpty { graduates }
                 }
                 .reservesScrollerLane()
@@ -369,7 +404,8 @@ struct DigimonDexView: View {
                                       set: { lineID = $0; selected = nil; query = DigimonDex.Query() })) {
             let graduated = Dictionary(grouping: digimon.state.graduates, by: \.lineID).mapValues(\.count)
             ForEach(t.sortedLines(digimon.lines, catalog: catalog), id: \.id) { line in
-                Text(t.lineMenuName(line, catalog: catalog, graduated: graduated[line.id] ?? 0, armor: line.hasArmor)).tag(line.id)
+                Text(t.lineMenuName(line, catalog: catalog, graduated: graduated[line.id] ?? 0, armor: line.hasArmor,
+                                    progress: DigimonDex.lineProgress(line, dex: digimon.state.dex))).tag(line.id)
             }
         }
         .pickerStyle(.menu)
@@ -591,6 +627,33 @@ struct DigimonDexView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// Every line's badge (step 26): the medal in the line's egg color once complete. Click one to open it.
+    private var badges: some View {
+        let lines = t.sortedLines(digimon.lines, catalog: catalog)
+        let progress = lines.map { DigimonDex.lineProgress($0, dex: digimon.state.dex) }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(t.badgesTitle).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text(t.badgesCount(progress.filter(\.complete).count, lines.count))
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .help(t.badgesHint)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 6) {
+                ForEach(Array(zip(lines, progress)), id: \.0.id) { line, p in
+                    Button {
+                        lineID = line.id; selected = nil; query = DigimonDex.Query()
+                    } label: {
+                        LineBadge(name: t.lineName(line, catalog: catalog), progress: p,
+                                  color: Color(hexString: line.eggColorHex))
+                    }
+                    .buttonStyle(.plain)
+                    .help(t.badgeHelp(t.lineName(line, catalog: catalog), p))
+                }
+            }
+        }
+    }
+
     private var graduates: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(t.graduatesTitle).font(.caption).foregroundStyle(.secondary)
@@ -603,5 +666,33 @@ struct DigimonDexView: View {
                 }
             }
         }
+    }
+}
+
+/// One line's badge in the dex (step 26): a medal in the egg color when complete, an outline and the count
+/// before that.
+@MainActor
+struct LineBadge: View {
+    let name: String
+    let progress: DigimonDex.LineProgress
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ZStack {
+                Circle().fill(progress.complete ? color.opacity(0.22) : Color.secondary.opacity(0.08))
+                Image(systemName: progress.complete ? "medal.fill" : "medal")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(progress.complete ? color : Color.secondary.opacity(0.45))
+            }
+            .frame(width: 30, height: 30)
+            .overlay(Circle().strokeBorder(progress.complete ? color : Color.secondary.opacity(0.25), lineWidth: 1))
+            Text(name).font(.system(size: 9)).lineLimit(1).truncationMode(.tail)
+                .foregroundStyle(progress.complete ? .primary : .secondary)
+            Text(progress.complete ? "\(progress.total)/\(progress.total)" : "\(progress.raised)/\(progress.total)")
+                .font(.system(size: 8)).monospacedDigit().foregroundStyle(.tertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
     }
 }

@@ -97,6 +97,8 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
 - **Dex:** every line by stage. Digimon you have raised are shown; the rest are silhouettes, with
   hints for hidden forms, Digimentals and the Jogress partners of merge-only forms. Search by name,
   filter and sort across all lines. Pick a Digimon you have met to see its move on a training target.
+  Each line shows how many of it you have raised; raise them all, the ones met only with a friend's
+  Jogress too, for the line's badge.
 - **Feed and play:** give it a piece of meat or throw it a ball with the two buttons on the popover's
   scene, or right-click the desktop pet. It eats or chases and kicks the ball, then shows hearts. Just for
   fun: no experience, and after three of either in ten minutes it says it is full or tired.
