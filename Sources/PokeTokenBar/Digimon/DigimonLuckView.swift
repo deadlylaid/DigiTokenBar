@@ -106,17 +106,22 @@ struct DigimonTodayView: View {
             HStack(spacing: 6) {
                 Text(t.todayTitle).font(.callout.weight(.semibold))
                 if let fortune = digimon.todayLuck?.fortune {
-                    Label(t.fortuneName(fortune), systemImage: t.fortuneSymbol(fortune))
-                        .font(.caption.weight(.semibold))
-                    Text(t.fortuneDetail(fortune)).font(.caption).foregroundStyle(.secondary)
+                    // What the fortune does is under the pointer (home tidy).
+                    HStack(spacing: 3) {
+                        Label(t.fortuneName(fortune), systemImage: t.fortuneSymbol(fortune))
+                            .font(.caption.weight(.semibold))
+                        Image(systemName: "info.circle").font(.caption2).foregroundStyle(.tertiary)
+                    }
+                    .help(t.fortuneDetail(fortune))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint(t.fortuneDetail(fortune))
                 }
                 Spacer()
             }
             ForEach(Array(digimon.visitorsToday.enumerated()), id: \.offset) { _, visit in visitorRow(visit) }
-            if digimon.todayLuck != nil {
-                Text(digimon.visitorsToCome > 0
-                     ? t.visitorsToCome(digimon.visitorsToCome, cameAlready: !digimon.visitorsToday.isEmpty)
-                     : t.noVisitorLeft)
+            // Visitors still to come; nothing once all have come (home tidy).
+            if digimon.todayLuck != nil, digimon.visitorsToCome > 0 {
+                Text(t.visitorsToCome(digimon.visitorsToCome, cameAlready: !digimon.visitorsToday.isEmpty))
                     .font(.caption2).foregroundStyle(.secondary)
             }
             stamps
@@ -127,17 +132,21 @@ struct DigimonTodayView: View {
         let species = digimon.engine.catalog.species(visit.species)
         return HStack(spacing: 6) {
             PixelSprite(data: hub.icons[visit.species]).frame(width: 28, height: 28)
-            Text(t.name(species)).font(.caption.weight(.semibold))
-            Text(t.tierName(visit.tier)).font(.caption2.weight(.semibold)).foregroundStyle(visit.tier.color)
-            if visit.firstSeen {
-                Text(t.firstSeenBadge).font(.caption2.weight(.bold)).foregroundStyle(Color.accentColor)
+            Text(t.name(species)).font(.caption.weight(.semibold)).lineLimit(1)
+            // Pixel icons instead of the words; the words are in the help (home tidy).
+            if let crystal = VisitorBadgeArt.crystal(visit.tier) {
+                PixelIcon(rows: crystal).help(t.tierName(visit.tier)).accessibilityLabel(t.tierName(visit.tier))
             }
-            Text(t.visitorCame).font(.caption2).foregroundStyle(.secondary)
+            if visit.firstSeen {
+                PixelIcon(rows: VisitorBadgeArt.new).help(t.firstSeenBadge).accessibilityLabel(t.firstSeenBadge)
+            }
+            Spacer(minLength: 0)
             if visit.points > 0 {
                 Text("+\(visit.points)").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).monospacedDigit()
                     .help(t.surpriseHelp)
             }
         }
+        .help(t.visitorCame)
         .task(id: visit.species) { _ = await hub.image(for: visit.species) }
     }
 
@@ -172,7 +181,7 @@ struct DigimonTodayView: View {
             Button { openShop?() } label: {
                 HStack(spacing: 3) {
                     Label(t.surpriseTitle(digimon.surprisePoints), systemImage: "exclamationmark.bubble.fill")
-                        .monospacedDigit()
+                        .monospacedDigit().lineLimit(1).fixedSize()
                     if openShop != nil { Image(systemName: "chevron.right").font(.system(size: 7, weight: .semibold)) }
                 }
                 .font(.caption).foregroundStyle(Color.secondary)
