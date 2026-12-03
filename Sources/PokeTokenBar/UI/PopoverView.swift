@@ -193,15 +193,11 @@ struct PopoverView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline) {
+                // The exact count is under the pointer (usage tidy: it repeated the number beside it).
                 Text(TokenFormatter.compact(store.todayTotalTokens))
                     .font(.system(size: 28, weight: .bold))
                     .monospacedDigit()
-                if store.todayTotalTokens >= 1_000 {
-                    Text(TokenFormatter.grouped(store.todayTotalTokens))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
+                    .help(store.todayTotalTokens >= 1_000 ? TokenFormatter.grouped(store.todayTotalTokens) : "")
                 Spacer()
                 if store.showsCost {
                     UsageCostText(cost: store.todayUsageCost, l: l)
@@ -241,6 +237,7 @@ struct PopoverView: View {
                           currentHour: Calendar.current.component(.hour, from: Date()),
                           today: LocalUsageReader.todayKey(),
                           l: l,
+                          legendNamedByTabs: store.snapshots.count > 1 ? Set(store.snapshots.map(\.providerID)) : [],
                           onCycle: { store.cycleActivityVisualization() })
 
             // 연결된 서비스가 2개 이상이면 작은 탭으로 서비스별 상세를 넘나든다
@@ -297,6 +294,7 @@ struct PopoverView: View {
         ProviderTabBar(
             snapshots: store.snapshots,
             selectedID: selectedSnapshot?.providerID,
+            colors: MonthDailyTrend.providerColors(for: store.snapshots.map(\.providerID), registry: store.registeredProviderIDs),
             onSelect: { nav.providerID = $0 })
     }
 
@@ -331,16 +329,10 @@ struct PopoverView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 10) {
-                    tokenTypeLabel(l.tokenInput, today.inputTokens)
-                    tokenTypeLabel(l.tokenOutput, today.outputTokens)
-                }
-                HStack(spacing: 10) {
-                    tokenTypeLabel(l.tokenCacheWrite, today.cacheCreationTokens)
-                    tokenTypeLabel(l.tokenCacheRead, today.cacheReadTokens)
-                }
-            }
+            // Input, output and cache are under the pointer (usage tidy: two lines on every look).
+            .help([(l.tokenInput, today.inputTokens), (l.tokenOutput, today.outputTokens),
+                   (l.tokenCacheWrite, today.cacheCreationTokens), (l.tokenCacheRead, today.cacheReadTokens)]
+                .map { "\($0.0) \(TokenFormatter.compact($0.1))" }.joined(separator: " · "))
             if let models = today.models, models.count > 1 {
                 ForEach(models.sorted(by: { $0.value > $1.value }), id: \.key) { model, tokens in
                     HStack(spacing: 6) {
@@ -359,18 +351,6 @@ struct PopoverView: View {
             }
         }
         .padding(.top, 2)
-    }
-
-    private func tokenTypeLabel(_ name: String, _ value: Int) -> some View {
-        HStack(spacing: 3) {
-            Text(name)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-            Text(TokenFormatter.compact(value))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-        }
     }
 
     // MARK: 한도 섹션 — 공식 5h/주간 % + 리셋 카운트다운
@@ -954,14 +934,15 @@ struct PopoverView: View {
             staleBadge(updatedAt: account.updatedAt)
         }
         // 플랜(계정 속성) — Codex codexMetaRow 와 동일 스타일. 구독 정보 있을 때만 노출.
+        // 계정 라벨 — 두 계정이 한 Keychain 항목을 번갈아 쓰는 기기에서 이 한도가
+        // 어느 계정 것인지 알려준다. 플랜이 있으면 플랜 줄에 마우스를 올렸을 때 보인다(사용량 정리:
+        // 이메일이 늘 화면에 있었다). 플랜이 없을 때만 따로 한 줄.
         if let plan = limits.planDisplay {
             Text(l.plan(plan))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
-        }
-        // 계정 라벨 — 두 계정이 한 Keychain 항목을 번갈아 쓰는 기기에서 이 한도가
-        // 어느 계정 것인지 알려준다 (없으면 라벨 없이 종전과 동일).
-        if let accountLabel = limits.accountDisplay {
+                .help(limits.accountDisplay.map(l.limitsAccount) ?? "")
+        } else if let accountLabel = limits.accountDisplay {
             Text(l.limitsAccount(accountLabel))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
@@ -1181,6 +1162,9 @@ struct MonthDailyTrend: View {
     /// 오늘의 `localDay` 키 — 강조할 막대를 뷰가 시계를 다시 읽어 고르지 않게 주입한다.
     let today: String
     let l: L
+    /// Providers whose tab, under the trend, shows their color (usage tidy): the legend is left out when
+    /// it would only name those again.
+    var legendNamedByTabs: Set<String> = []
     /// What sits at the caption's right end — the visualization switch dots (`PageDots`). A slot
     /// rather than a reference to `ActivityVisualization`, so visualizations do not know each other.
     var trailing = AnyView(EmptyView())
@@ -1198,6 +1182,12 @@ struct MonthDailyTrend: View {
     /// provider, so no two of them share a color (a test pins this). A provider registered past
     /// the palette wraps around; the legend and the tooltip still name it. Muted enough to sit next to
     /// the accent-colored today bar of the single-provider row without competing with it.
+    /// The bar colors for these providers, for the tabs that name them (`DailyTrendStack.colorIndices`).
+    static func providerColors(for ids: [String], registry: [String]) -> [String: Color] {
+        DailyTrendStack.colorIndices(for: ids, registry: registry, paletteCount: providerPalette.count)
+            .mapValues { providerPalette[$0 % providerPalette.count] }
+    }
+
     static let providerPalette: [Color] = [
         Color(red: 0.85, green: 0.47, blue: 0.34),
         Color(red: 0.36, green: 0.62, blue: 0.95),
@@ -1231,7 +1221,9 @@ struct MonthDailyTrend: View {
                     .zIndex(1)   // the tooltip rises over the caption and the rows above
                 weekendTickRow(columns)
                 axisRow(columns, window: activeWindow)
-                if DailyTrendStack.isStacked(stack) {
+                // The provider tabs below carry the colors; the legend stays when a provider in the bars
+                // has no tab (one used earlier in the window but not today).
+                if DailyTrendStack.isStacked(stack), !stack.allSatisfy({ legendNamedByTabs.contains($0.id) }) {
                     legend(stack, colors: colors)
                         .padding(.top, 2)
                 }
@@ -1276,37 +1268,33 @@ struct MonthDailyTrend: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+                .help(peakHelp(peak, showsPeak))
             } else {
                 Text(l.title(for: activeWindow))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                    .help(peakHelp(peak, showsPeak))
             }
-            Text(Self.readout(series: series, today: today, showsCost: showsCost, l: l))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
             Spacer()
-            if showsPeak {
-                Text(l.peakDay)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                Text(TokenFormatter.compact(peak))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
             trailing
         }
     }
 
-    /// Today's "8/24 (Mon) 5.2M $3.10", summed across providers. Empty for a day outside the
-    /// series — in production the series always ends today, so the lookup cannot miss.
+    /// A day's "8/24 (Mon) 5.2M $3.10", summed across providers (the heatmap's hovered day). Empty for a
+    /// day outside the series.
     nonisolated static func readout(series: [DailyUsage], today: String, showsCost: Bool, l: L) -> String {
         guard let day = series.first(where: { $0.date == today }) else { return "" }
         let stamp = DailyTrendMetrics.dayStamp(day.date, language: l.lang)
         let tokens = TokenFormatter.compact(day.totalTokens)
         guard showsCost else { return "\(stamp) \(tokens)" }
         return "\(stamp) \(tokens) \(day.usageCost.text(l))"
+    }
+
+    /// The biggest day, the scale the relative bars need, under the pointer on the caption (usage tidy:
+    /// today's readout here repeated the header, and the peak sat beside it on every look). A hovered
+    /// bar's tooltip still gives any day's numbers.
+    private func peakHelp(_ peak: Int, _ showsPeak: Bool) -> String {
+        showsPeak ? "\(l.peakDay) \(TokenFormatter.compact(peak))" : ""
     }
 
     /// Swatch + name per provider, wrapping onto more lines rather than truncating — names are
@@ -1829,11 +1817,13 @@ struct WrappingHStack: Layout {
 struct ProviderTabBar: View {
     let snapshots: [ProviderSnapshot]
     let selectedID: String?
+    /// Each provider's bar color in the trend above: the tabs are its legend (usage tidy).
+    var colors: [String: Color] = [:]
     let onSelect: (String) -> Void
 
     var body: some View {
         CapsuleTabBar(
-            items: snapshots.map { CapsuleTabBar.Item(id: $0.providerID, title: $0.displayName) },
+            items: snapshots.map { CapsuleTabBar.Item(id: $0.providerID, title: $0.displayName, color: colors[$0.providerID]) },
             selectedID: selectedID,
             onSelect: onSelect)
     }
@@ -1848,6 +1838,8 @@ struct CapsuleTabBar: View {
         var help: String? = nil
         /// A small dot before the title (the Claude account the menu bar follows).
         var marked = false
+        /// A colored square before the title: the provider's color in the trend (usage tidy).
+        var color: Color? = nil
     }
 
     let items: [Item]
@@ -1861,6 +1853,9 @@ struct CapsuleTabBar: View {
                     let isSelected = item.id == selectedID
                     Button { onSelect(item.id) } label: {
                         HStack(spacing: 4) {
+                            if let color = item.color {
+                                RoundedRectangle(cornerRadius: 1).fill(color).frame(width: 6, height: 6)
+                            }
                             if item.marked {
                                 Circle().frame(width: 5, height: 5)
                             }

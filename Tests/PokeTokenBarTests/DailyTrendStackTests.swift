@@ -168,9 +168,9 @@ final class DailyTrendStackTests: XCTestCase {
 
     // MARK: Caption readout
 
-    /// Opening the popover shows today's combined total and cost without hovering — the stacked
-    /// row keeps the same caption as the single-provider row.
-    func testTheCaptionReadsTodaysCombinedTotalAndCost() {
+    /// A day's combined total and cost (the heatmap's hovered day; the bars' caption no longer repeats
+    /// today's, which the header shows).
+    func testTheReadoutGivesADaysCombinedTotalAndCost() {
         let total = days([("2026-08-23", 4_000_000), ("2026-08-24", 2_500_000)], cost: 7)
         let l = L(.en)
         let stamp = DailyTrendMetrics.dayStamp("2026-08-24", language: .en)
@@ -178,6 +178,37 @@ final class DailyTrendStackTests: XCTestCase {
                        "\(stamp) \(TokenFormatter.compact(2_500_000)) \(total[1].usageCost.text(l))")
         XCTAssertEqual(MonthDailyTrend.readout(series: total, today: "2026-08-24", showsCost: false, l: l),
                        "\(stamp) \(TokenFormatter.compact(2_500_000))")
+    }
+
+    // MARK: Legend and tabs
+
+    /// The provider tabs under the trend carry the colors (usage tidy): the legend is left out when the
+    /// tabs name every provider in the bars, and stays when one has no tab (used earlier, not today).
+    @MainActor
+    func testTheLegendStaysOnlyForAProviderWithoutATab() {
+        let values = (1...7).map { (String(format: "2026-08-%02d", $0), 1_000_000) }
+        let providers = ["claude_code", "codex"].map {
+            DailyTrendStack.ProviderSeries(id: $0, name: $0, days: days(values, cost: 1), reportsCost: true)
+        }
+        let total = days(values.map { ($0.0, $0.1 * 2) }, cost: 2)
+        func height(_ tabbed: Set<String>) -> CGFloat {
+            let view = MonthDailyTrend(series: total, providers: providers, providerOrder: ["claude_code", "codex"],
+                                       showsCost: true, today: "2026-08-07", l: L(.en), legendNamedByTabs: tabbed)
+            return NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: PopoverMetrics.contentWidth, height: 600)).height
+        }
+        XCTAssertLessThan(height(["claude_code", "codex"]), height([]), "both tabbed: no legend")
+        XCTAssertEqual(height(["claude_code"]), height([]), "Codex has no tab: the legend stays")
+    }
+
+    @MainActor
+    func testATabHasItsProvidersBarColor() {
+        let registry = ["claude_code", "codex", "gemini"]
+        let colors = MonthDailyTrend.providerColors(for: ["codex", "claude_code"], registry: registry)
+        let slots = DailyTrendStack.colorIndices(for: ["codex", "claude_code"], registry: registry,
+                                                 paletteCount: MonthDailyTrend.providerPalette.count)
+        XCTAssertEqual(colors["codex"], MonthDailyTrend.providerPalette[slots["codex"]!])
+        XCTAssertEqual(colors["claude_code"], MonthDailyTrend.providerPalette[slots["claude_code"]!])
+        XCTAssertNotEqual(colors["codex"], colors["claude_code"])
     }
 
     // MARK: Legend

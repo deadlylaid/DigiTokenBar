@@ -220,7 +220,8 @@ struct ActivityHeatmap: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
-            Text(readout(grid, day: hovered ?? today))
+            // A hovered day only: today's total is the header's (usage tidy).
+            Text(hovered.map { readout(grid, day: $0) } ?? "")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()

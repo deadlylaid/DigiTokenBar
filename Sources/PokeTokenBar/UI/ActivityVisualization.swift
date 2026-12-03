@@ -70,6 +70,8 @@ struct ActivityPanel: View {
     var currentHour = 0
     let today: String
     let l: L
+    /// Providers named by the tabs under the panel (`MonthDailyTrend.legendNamedByTabs`).
+    var legendNamedByTabs: Set<String> = []
     let onCycle: () -> Void
 
     var body: some View {
@@ -85,7 +87,7 @@ struct ActivityPanel: View {
         case .monthlyBars:
             MonthDailyTrend(series: series, providers: providers, providerOrder: providerOrder,
                             showsCost: showsCost, window: window, hasAvailableHistory: hasAvailableHistory,
-                            today: today, l: l,
+                            today: today, l: l, legendNamedByTabs: legendNamedByTabs,
                             trailing: AnyView(PageDots(current: visualization)))
         case .recentHeatmap:
             ActivityHeatmap(series: heatmapSeries ?? series, history: history,
