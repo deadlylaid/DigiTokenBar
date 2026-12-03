@@ -785,7 +785,7 @@ extension EvolutionEngine {
         guard let (to, with) = match else { throw JogressError.partnerDoesNotFit(species: partner.species) }
         state.jogressCodes = Array(((state.jogressCodes ?? []) + [seen]).suffix(BattleBook.limit))
         // Its .evolved is told as the merge; what follows it (a line completed) is kept.
-        let raised = evolve(&state, to: to, at: now).dropFirst()
+        let raised = Array(evolve(&state, to: to, at: now).dropFirst())
         let events: [DigimonEvent] = [.jogressed(from: current, partner: with, to: to)] + raised + settle(&state, at: now)
         var merged = partner
         merged.species = with
@@ -849,7 +849,7 @@ extension EvolutionEngine {
         bag.owned[option.digimental.rawValue] = bag.owned(option.digimental) - 1
         state.digimentals = bag
         // Its .evolved is told as the armor evolution; what follows it (a line completed) is kept.
-        let raised = evolve(&state, to: key, at: now).dropFirst()
+        let raised = Array(evolve(&state, to: key, at: now).dropFirst())
         return [.armorEvolved(from: current, to: key, digimental: option.digimental)] + raised + settle(&state, at: now)
     }
 
