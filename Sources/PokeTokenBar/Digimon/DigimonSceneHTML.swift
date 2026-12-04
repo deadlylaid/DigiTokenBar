@@ -4,7 +4,7 @@
 /// particles are simple shapes drawn in code.
 ///
 /// Messages to the app (`window.webkit.messageHandlers.app`):
-///   {cmd: 'ready'} · {cmd: 'bugDefeated', count, golden} · {cmd: 'petRect', x, y, w, h} (desk only)
+///   {cmd: 'ready'} · {cmd: 'bugDefeated', count, golden} · {cmd: 'battleDone'} · {cmd: 'petRect', x, y, w, h} (desk only)
 /// Calls from the app: app.sprite(key, uri) · app.apply({key, line, stage, sleeping, lang}) · app.cmd({type, ...})
 /// Desk only: app.cmd({type: 'scale', value}) sets the pet's size (scene units -> points), app.cmd({type: 'pat', text})
 /// is a stroke (hearts, a little hop, maybe a bubble). Touches (pat, clicks, drags) reset the boredom clock.
@@ -995,6 +995,7 @@ class Pet {
     } else if (!this.shots.some(s => s.duel)) {
       const ko = S.lang === 'ko';
       F.done = 1;
+      post({cmd: 'battleDone'});   // the app shows the result only now (it was told before the battle played)
       this.callout = {text: F.won ? (ko ? '이겼다!' : 'Won!') : (ko ? '졌다…' : 'Lost…'), t: 0, life: 2300};
     }
   }

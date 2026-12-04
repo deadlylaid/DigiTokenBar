@@ -15,6 +15,8 @@ final class DigimonScene: NSObject {
     var onBugDefeated: (Int) -> Void = { _ in }
     /// A golden bug was defeated: it drops a Digimental fragment (step 13).
     var onGoldenBug: () -> Void = {}
+    /// A battle's last round played out: its result may be shown now.
+    var onBattleDone: () -> Void = {}
     /// Desktop pet: where the Digimon was dropped, in scene units from the middle of the window.
     var onPetHome: (Double) -> Void = { _ in }
     /// Desk only: where the pet is drawn, in the web view's top-left based points.
@@ -70,6 +72,8 @@ final class DigimonScene: NSObject {
         case "bugDefeated":
             onBugDefeated((body["count"] as? NSNumber)?.intValue ?? 1)
             if (body["golden"] as? NSNumber)?.boolValue == true { onGoldenBug() }
+        case "battleDone":
+            onBattleDone()
         case "petHome":
             onPetHome((body["offset"] as? NSNumber)?.doubleValue ?? 0)
         case "petRect":
@@ -151,6 +155,7 @@ final class DigimonSceneHub {
         scenes.append(WeakScene(scene: scene))
         scene.onBugDefeated = { [weak self] count in self?.digimon.recordBugDefeated(count: count) }
         scene.onGoldenBug = { [weak self] in self?.digimon.recordGoldenBug() }
+        scene.onBattleDone = { [weak self] in self?.battleInPlay = false }
         enqueue { hub in
             let key = hub.currentKey
             if let data = await hub.image(for: key) { scene.sprite(key: key, dataURI: Self.dataURI(data)) }
@@ -257,10 +262,27 @@ final class DigimonSceneHub {
 
     func broadcast(_ cmd: [String: Any]) { liveScenes.forEach { $0.command(cmd) } }
 
+    /// A battle is playing in the scenes: the home keeps its result until the last round (the result is
+    /// decided before the battle plays, and showing it at once gave the ending away). Ends when a scene
+    /// says so, when the battle cannot play, or after `battleRevealAfter` in case no scene plays it.
+    private(set) var battleInPlay = false
+    @ObservationIgnored private var battleSerial = 0
+    @ObservationIgnored var battleRevealAfter: Duration = .seconds(30)
+
     /// Play a battle (already decided) in every scene: the foe walks in and the moves fly.
     func playBattle(foe: String, result: BattleResult) {
+        battleSerial += 1
+        let serial = battleSerial
+        battleInPlay = true
+        Task { @MainActor [weak self, wait = battleRevealAfter] in
+            try? await Task.sleep(for: wait)
+            if self?.battleSerial == serial { self?.battleInPlay = false }
+        }
         enqueue { hub in
-            guard let data = await hub.image(for: foe) else { return }
+            guard !hub.liveScenes.isEmpty, let data = await hub.image(for: foe) else {
+                if hub.battleSerial == serial { hub.battleInPlay = false }
+                return
+            }
             hub.liveScenes.forEach { $0.sprite(key: foe, dataURI: Self.dataURI(data)) }
             let rounds: [[String: Any]] = result.rounds.map { ["a": $0.attacker == .me ? "me" : "foe", "hit": $0.hit] }
             let foeStage = hub.digimon.engine.catalog.species(foe)?.level.order ?? 4

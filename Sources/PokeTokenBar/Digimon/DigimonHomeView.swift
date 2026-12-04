@@ -149,6 +149,7 @@ struct DigimonText {
     }
     // Battles
     var battleTitle: String { ko ? "배틀" : "Battle" }
+    var battlePlaying: String { ko ? "배틀 중…" : "Battling…" }
     func battleStats(_ battles: Int, _ winPercent: Int) -> String {
         ko ? "이번 단계 \(battles)번 · 승률 \(winPercent)%" : "This stage: \(battles) · \(winPercent)% won"
     }
@@ -513,7 +514,7 @@ struct DigimonStatusView: View {
                 Button(t.practiceButton(digimon.practiceLeft, of: total)) {
                     if let outcome = digimon.practiceBattle() { battleMessage = resultText(outcome) }
                 }
-                .disabled(digimon.practiceLeft == 0)
+                .disabled(digimon.practiceLeft == 0 || hub.battleInPlay)
                 Button(t.copyCodeButton) {
                     guard let code = digimon.myBattleCode() else { return }
                     NSPasteboard.general.clearContents()
@@ -525,9 +526,13 @@ struct DigimonStatusView: View {
                     do { battleMessage = resultText(try digimon.battle(withCode: text)) }
                     catch { battleMessage = t.battleError(error) }
                 }
+                .disabled(hub.battleInPlay)
             }
             .controlSize(.small)
-            if let battleMessage {
+            // The result waits for the battle's last round in the scene (it gave the ending away).
+            if hub.battleInPlay {
+                Text(t.battlePlaying).font(.caption2).foregroundStyle(.secondary)
+            } else if let battleMessage {
                 Text(battleMessage).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
