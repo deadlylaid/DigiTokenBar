@@ -119,7 +119,8 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   number, your Digimon and the list of Digimon you have raised.
 - **Today:** every day has a fortune (clear, bug swarm, fighting spirit, busy day, meteor shower), and
   visiting Digimon drop by. Most come from your dex; one in a hundred is a Digimon you have never seen,
-  which then stays in the dex as "met". Visitors add surprise points, spent in the shop. Each day you code adds a stamp;
+  which then stays in the dex as "met"; a pixel crystal shows how rare a visitor is and a NEW tag one
+  never seen. Visitors add surprise points, spent in the shop. Each day you code adds a stamp;
   seven bring a very rare Digimon you have never seen, at once. Luck does not grow with usage and cannot
   be rerolled.
 - **Shop:** spend surprise points on an evolution charm (the next evolution leans toward the attribute you
@@ -130,7 +131,10 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   move your Digimon to another Mac.
 - **Growth speed:** 0.5×, 1×, 1.5×, 2× or 5× in Settings; a stage already full at the new speed evolves at once.
 - **Usage charts:** this month by day, the last 16 weeks, or today by hour with your usual day faintly
-  behind it. Pick the one the popover opens on in Settings; click the chart to look at the others.
+  behind it. Pick the one the popover opens on in Settings; click the chart to look at the others. The
+  provider tabs under it carry each provider's color. Exact counts, token kinds and the account's email
+  show when you point at them. When Claude's limits wait for "Load official limits" (after a relaunch),
+  the menu bar keeps "Claude ⟳" instead of leaving Claude out.
 - **Fast growth (testing):** a tenth of the experience per stage on top of the speed, to try the app out.
 
 The Digimon screens are in Korean and English.
