@@ -63,3 +63,12 @@ push 는 샌드박스 밖 네트워크가 필요하다.
 `RELEASE.md` §배포 후 검증대로 **릴리스에서 받은 zip** 을 풀어 서명(`Authority=DigiTokenBar Local`),
 아키텍처(`x86_64 arm64`), 버전을 확인하고, 브라우저로 받은 zip 을 한 번 열어 첫 실행 안내대로 열리는지 본다.
 이전 버전 앱이 깔린 Mac 이 있으면 그 앱이 새 버전을 알리고 릴리스 페이지를 여는지도 본다.
+
+brew 설치본은 `brew upgrade --cask deadlylaid/tap/digitokenbar` 로도 확인한다. 같은 명령이 다른 formula 를
+다시 설치하다가 낡은 Command Line Tools 오류로 종료 코드 1 을 낼 수 있는데, 그래도 DigiTokenBar 업그레이드는
+성공한다. 설치된 버전으로 판단한다.
+
+## 4. 이슈 닫기
+
+릴리스에 반영한 이슈는 배포가 끝난 뒤 답글을 달고 닫는다. 답글은 이슈를 쓴 언어로 쓴다(한국어 이슈는 한국어, 영어 이슈는 영어).
+어느 버전에 들어갔는지와 업그레이드 방법(`brew upgrade --cask deadlylaid/tap/digitokenbar`)을 적는다.
