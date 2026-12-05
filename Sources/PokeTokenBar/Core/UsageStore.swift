@@ -393,6 +393,8 @@ final class UsageStore {
         var utilization: Double
         /// Elapsed fraction of the window; nil when its reset time or length is unknown.
         var pace: Double?
+        /// "Claude ⟳": the limits wait for the user's refresh. Never colored, no percentage.
+        var needsLoad = false
     }
 
     func menuLimitParts(now: Date = Date()) -> [MenuLimitPart] {
@@ -406,6 +408,10 @@ final class UsageStore {
         }
         if let (window, span) = menuClaudeAccount?.status.headlineWindow, let utilization = window.utilization {
             add("Claude", utilization, reset: window.resetDate, span: span)
+        } else if menuClaudeNeedsLoad {
+            // Used today but its limits wait for the user's refresh (after a relaunch, the Keychain is read
+            // only on the user's click): a mark instead of quietly leaving Claude out.
+            parts.append(MenuLimitPart(text: "Claude \(Self.needsLoadMark)", utilization: 0, pace: nil, needsLoad: true))
         }
         if usedToday.contains("codex"), let usedPercent = codexLimits?.maxPrimaryUsedPercent {
             // The window the percentage came from, so the pace belongs to the same bucket.
@@ -451,6 +457,7 @@ final class UsageStore {
     func menuLimitColorRuns(now: Date = Date()) -> [MenuLimitColorRun] {
         guard menuLimitColorMode != .off else { return [] }
         return menuLimitParts(now: now).compactMap { part in
+            if part.needsLoad { return nil }
             let tier = PaceTier.gauge(utilization: part.utilization, pace: part.pace,
                                       warnThreshold: warnThreshold, critThreshold: critThreshold)
             if menuLimitColorMode == .attention && tier.isCalm { return nil }
@@ -469,8 +476,17 @@ final class UsageStore {
 
     /// With several accounts the menu bar percentage can switch account on its own: the tooltip names it.
     var menuToolTip: String? {
+        if menuLimitParts().contains(where: \.needsLoad) { return L(localizationLanguage).menuClaudeNeedsLoadToolTip }
         guard claudeAccounts.count > 1, let account = menuClaudeAccount else { return nil }
         return L(localizationLanguage).trackedAccountToolTip(account.title)
+    }
+
+    static let needsLoadMark = "⟳"
+
+    /// Claude was used today, its limits are not shown, and only the user's refresh can load them.
+    private var menuClaudeNeedsLoad: Bool {
+        showLimitInMenu && !disableKeychainAccess && claudeLimitsNeedUserAction
+            && snapshots.contains(where: { $0.providerID == "claude_code" && $0.todayTotalTokens > 0 })
     }
 
     /// 표시용 한도 % 변환 — remaining 모드면 100−사용률(0 하한: 사용률이 100 을 넘어도 음수 금지).
@@ -1255,11 +1271,13 @@ final class UsageStore {
                 limitsUpdatedAt = Date()
                 limitsAuthExpiry = nil
                 limitTokenRefreshFailure = nil   // the values loaded: a manual failure is no longer news
+                claudeLimitsNeedUserAction = false
                 resetLimitsBackoff()
                 AppLog.write("limits refreshed fiveHour=\(limits?.fiveHour?.utilization?.description ?? "nil") sevenDay=\(limits?.sevenDay?.utilization?.description ?? "nil")")
             } catch {
                 // 비공식 endpoint 실패 → 섹션 숨김, 토큰 표시는 무영향
                 if limits == nil { limitsAvailable = false }
+                claudeLimitsNeedUserAction = (error as? LimitsError) == .keychainInteractionNotAllowed
                 updateAuthExpired(from: error)
                 applyLimitsBackoffIfRateLimited(error)
                 AppLog.writeIfChanged("claude-limits", "limits unavailable: \(error)")
@@ -1307,6 +1325,7 @@ final class UsageStore {
             limitsUpdatedAt = Date()
             limitsAuthExpiry = nil
             limitTokenRefreshFailure = nil
+            claudeLimitsNeedUserAction = false
             resetLimitsBackoff()
             AppLog.write("limits refreshed by user action fiveHour=\(limits?.fiveHour?.utilization?.description ?? "nil") sevenDay=\(limits?.sevenDay?.utilization?.description ?? "nil")")
             AppLog.write("limits refreshed from keychain by user action")
@@ -1401,6 +1420,11 @@ final class UsageStore {
         }
         return best?.account
     }
+
+    /// The last automatic refresh could not read Claude's login from the Keychain without a prompt
+    /// (`keychainInteractionNotAllowed`): only the user's own refresh loads the limits now. True after
+    /// every relaunch and whenever the remembered token runs out; the menu bar keeps a "Claude ⟳" for it.
+    private(set) var claudeLimitsNeedUserAction = false
 
     /// The default account has no limits although it should: not when other accounts are shown
     /// without a default login (`CLAUDE_CONFIG_DIR` logins only), there is nothing to load then.

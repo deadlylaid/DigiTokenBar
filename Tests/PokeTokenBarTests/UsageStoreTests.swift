@@ -1572,6 +1572,46 @@ extension UsageStoreTests {
         return store
     }
 
+    /// After a relaunch the automatic refresh may not read Claude's login from the Keychain; only the
+    /// user's refresh loads the limits. The menu bar kept Codex and quietly dropped Claude; now it keeps a
+    /// "Claude ⟳" (uncolored, with a tooltip) until the limits load.
+    private func needsLoadStore(_ errors: [any Error], success: LimitStatus? = nil, usedClaude: Bool = true) async -> UsageStore {
+        let claude = FakeUsageProvider(id: "claude_code", displayName: "Claude Code", daily: todayDaily(usedClaude ? 1_000 : 0))
+        let codex = FakeUsageProvider(id: "codex", displayName: "Codex", daily: todayDaily(1_000))
+        let store = UsageStore(providers: [claude, codex],
+                               claudeLimitsProvider: SequenceClaudeLimits(errors: errors, success: success),
+                               codexLimitsProvider: FakeCodexLimits(status: codexPrimary(20, resetsIn: 3600, now: Date())),
+                               antigravityLimitsProvider: FakeAntigravityLimits(status: nil),
+                               autoRefresh: false, defaults: testDefaults)
+        store.showTokensInMenu = false
+        store.showCostInMenu = false
+        store.showLimitInMenu = true
+        await store.refresh(scheduleEmptyRetry: false)
+        return store
+    }
+
+    func testClaudeStaysInTheMenuBarWhenItsLimitsWaitForTheUser() async throws {
+        let now = Date()
+        let store = await needsLoadStore([LimitsError.keychainInteractionNotAllowed], success: claudeFiveHour(40, resetsIn: 3600, now: now))
+        XCTAssertEqual(store.menuLimitParts(now: now).map(\.text), ["Claude ⟳", "Codex 20%"])
+        XCTAssertFalse(store.menuLimitColorRuns(now: now).contains { $0.text.hasPrefix("Claude") }, "no gauge color for it")
+        XCTAssertEqual(store.menuToolTip, L(store.localizationLanguage).menuClaudeNeedsLoadToolTip)
+        await store.refreshLimitTokenFromKeychain()   // the user's click
+        XCTAssertEqual(store.menuLimitParts(now: now).map(\.text), ["Claude 40%", "Codex 20%"])
+        XCTAssertNil(store.menuToolTip)
+    }
+
+    func testNoMarkWhenOnlyTheUserCannotFixItOrClaudeWasNotUsed() async {
+        // An API-key user's Claude has no plan limits: the mark would never go away.
+        let apiKey = await needsLoadStore([LimitsError.httpStatus(401)])
+        XCTAssertEqual(apiKey.menuLimitParts().map(\.text), ["Codex 20%"])
+        let unused = await needsLoadStore([LimitsError.keychainInteractionNotAllowed], usedClaude: false)
+        XCTAssertEqual(unused.menuLimitParts().map(\.text), ["Codex 20%"])
+        let off = await needsLoadStore([LimitsError.keychainInteractionNotAllowed])
+        off.disableKeychainAccess = true
+        XCTAssertEqual(off.menuLimitParts().map(\.text), ["Codex 20%"], "the Keychain turned off in Settings")
+    }
+
     func testMenuLimitPartsCarryThePaceOfTheirOwnWindow() async throws {
         let now = Date()
         let store = await halfwayStore(now: now)

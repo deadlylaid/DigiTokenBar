@@ -1701,3 +1701,18 @@ read_when:
 - **가드:** `DigimonBattleRevealTests` — 장면이 마지막 판에서만 끝을 알림, 홈은 그때까지 기다림, 그릴 수 없으면 기다리지 않음,
   장면이 없으면 시간이 지나 보여 줌. 신호 보내기·기다림 시작·못 그릴 때 풀기를 각각 빼면 실패한다.
 
+### 다시 켜면 메뉴바에서 Claude 한도가 조용히 사라짐 (2026-12-05)
+
+- **증상:** Codex 와 Claude Code 를 함께 쓰는데 메뉴바에 Codex 한도만 보였다. 앱을 다시 켤 때마다, 그리고 기억한 토큰이 끝날 때마다
+  그랬다. 메뉴바 창에서 "공식 한도 불러오기"를 누르면 돌아왔다.
+- **직접원인:** 이 Mac 의 Claude Code 는 로그인을 키체인에만 둔다. 자동 갱신은 갑작스러운 암호 창을 막으려고 키체인을 읽지
+  않고(원본의 의도된 설계, `OAuthAccessTokenCache.accessToken`), 사용자가 누를 때만 읽어 토큰을 메모리에 둔다. 다시 켜면 메모리가
+  비어 자동 갱신이 `keychainInteractionNotAllowed` 로 실패하고, 메뉴바는 한도가 없는 Claude 를 그냥 뺐다. 왜 빠졌는지, 무엇을
+  눌러야 하는지 알 길이 없었다.
+- **고침:** 자동 갱신이 바로 그 이유로 실패하면(`claudeLimitsNeedUserAction`) 메뉴바에 "Claude ⟳"(색 없음)를 남기고, 풍선
+  도움말로 누를 곳을 알려 준다. 한도를 불러오면 사라진다. 다른 실패(API 키 사용자의 401 등)는 사용자가 고칠 수 없어서 표시하지
+  않는다. 키체인을 설정에서 꺼 두었거나 오늘 Claude 를 안 썼으면 표시하지 않는다. 자동 갱신에서 키체인을 조용히 읽는 쪽은 원본의
+  위험(잠긴 키체인에서 13초 멈춤과 암호 창) 때문에 하지 않았다(사용자 결정).
+- **가드:** `UsageStoreTests.testClaudeStaysInTheMenuBarWhenItsLimitsWaitForTheUser`, `testNoMarkWhenOnlyTheUserCannotFixItOrClaudeWasNotUsed`.
+  실패 이유 기록을 빼거나 모든 실패에 표시하면 실패한다.
+

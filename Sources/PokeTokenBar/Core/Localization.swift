@@ -620,6 +620,17 @@ struct L {
         t("자동 감지: \(folders)", "Detected: \(folders)", "自動検出: \(folders)", "Detectadas: \(folders)", "Détectés : \(folders)", "Detectadas: \(folders)", "Erkannt: \(folders)", "Найдено: \(folders)")
     }
     var trackedAccountLabel: String { t("추적할 Claude 계정", "Tracked Claude account", "追跡する Claude アカウント", "Cuenta de Claude seguida", "Compte Claude suivi", "Conta do Claude acompanhada", "Verfolgtes Claude-Konto", "Отслеживаемый аккаунт Claude") }
+    var menuClaudeNeedsLoadToolTip: String {
+        t("Claude 한도를 불러오려면 메뉴바 창의 '공식 한도 불러오기'를 눌러 주세요",
+          "Open the menu bar window and click 'Load official limits' to show Claude's limits",
+          "Claude の上限を表示するには、メニューバーのウインドウで「公式上限を読み込む」を押してください",
+          "Abre la ventana de la barra de menús y pulsa «Cargar límites oficiales» para ver los límites de Claude",
+          "Ouvrez la fenêtre de la barre des menus et cliquez sur « Charger les limites officielles » pour voir celles de Claude",
+          "Abra a janela da barra de menus e clique em \"Carregar limites oficiais\" para ver os limites do Claude",
+          "Öffne das Menüleistenfenster und klicke auf „Offizielle Limits laden“, um Claudes Limits zu sehen",
+          "Откройте окно в строке меню и нажмите «Загрузить официальные лимиты», чтобы увидеть лимиты Claude")
+    }
+
     func trackedAccountToolTip(_ title: String) -> String {
         t("추적할 Claude 계정: \(title)", "Tracked Claude account: \(title)", "追跡する Claude アカウント: \(title)",
           "Cuenta de Claude seguida: \(title)", "Compte Claude suivi : \(title)",
