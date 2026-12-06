@@ -410,9 +410,10 @@ final class DigimonGoldenSparkleSceneTests: XCTestCase {
         }
         let gold = try await run("magnamon", golden: true)
         XCTAssertGreaterThan(gold["before"] ?? 0, 0, "gold twinkles while it flickers: \(gold)")
-        XCTAssertEqual(gold["at"], 14, "a gold burst at the change: \(gold)")
+        // Step 30 made every evolution a bigger moment (a longer build-up with specks gathering, a bigger burst).
+        XCTAssertEqual(gold["at"], 18, "a gold burst at the change: \(gold)")
         XCTAssertEqual(gold["key"], 1, "it became Magnamon")
-        XCTAssertLessThan(gold["total"] ?? 0, 40, "kept modest: \(gold)")
+        XCTAssertLessThan(gold["total"] ?? 0, 90, "kept within bounds: \(gold)")
         let plain = try await run("fladramon", golden: false)
         XCTAssertEqual(plain["total"], 0, "no gold for a plain armor evolution: \(plain)")
         XCTAssertEqual(plain["key"], 1)

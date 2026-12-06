@@ -168,21 +168,31 @@ final class DigimonSceneHub {
 
     /// The scene's evolve command. `golden`: an armor evolution with a golden Digimental (step 16)
     /// adds a golden sparkle.
-    nonisolated static func evolveCommand(key: String, golden: Bool) -> [String: Any] {
-        golden ? ["type": "evolve", "key": key, "golden": true] : ["type": "evolve", "key": key]
+    nonisolated static func evolveCommand(key: String, golden: Bool, title: String? = nil) -> [String: Any] {
+        var cmd: [String: Any] = golden ? ["type": "evolve", "key": key, "golden": true] : ["type": "evolve", "key": key]
+        if let title { cmd["title"] = title }
+        return cmd
     }
+
+    /// How long an evolution plays in the scene, its build-up and its title (the scene's EVOLVE_BUILD +
+    /// EVOLVE_REVEAL, and the hop after): what comes after it waits that long (step 30).
+    nonisolated static let evolutionSeconds = 4.8
 
     /// Play what just happened in every scene, then show the current look.
     func play(_ events: [DigimonEvent], fed: Bool) {
         guard !events.isEmpty || fed else { return }
         enqueue { hub in
             if fed { hub.broadcast(["type": "feed"]) }
+            let words = DigimonText(hub.language), names = hub.digimon.engine.catalog
+            let name = { (key: String) in words.name(names.species(key)) }
             for event in events {
                 let target: String?
                 var golden = false
+                // The new form's name across the top as it appears (step 30).
+                var title: String?
                 switch event {
-                case .hatched(let species): target = species
-                case .evolved(_, let to): target = to
+                case .hatched(let species): target = species; title = words.hatchedBanner(name(species))
+                case .evolved(_, let to): target = to; title = words.evolvedBanner(name(to))
                 case .newEgg(let line): target = "egg_\(line)"
                 case .graduated:
                     // A send-off before it turns back into an egg.
@@ -197,6 +207,7 @@ final class DigimonSceneHub {
                         try? await Task.sleep(for: .seconds(2.2))
                     }
                     target = to
+                    title = words.evolvedBanner(name(to))
                 case .visited(let species, let tier, let firstSeen):
                     let gift = hub.digimon.visitorsToday.last { $0.species == species }?.gift != nil
                     await hub.playVisit(species, tier: tier, firstSeen: firstSeen, gift: gift, in: hub.liveScenes)
@@ -209,7 +220,7 @@ final class DigimonSceneHub {
                 case .lineCompleted(let lineID):
                     // After the evolution that completed it: a jump, hearts and its word (step 26).
                     let t = DigimonText(hub.language), catalog = hub.digimon.engine.catalog
-                    try? await Task.sleep(for: .seconds(1.6))
+                    try? await Task.sleep(for: .seconds(Self.evolutionSeconds))
                     hub.broadcast(["type": "jump"])
                     hub.broadcast(["type": "lineDone",
                                    "text": t.lineCompletedSay(catalog.lines[lineID].map { t.lineName($0, catalog: catalog) } ?? "")])
@@ -218,10 +229,11 @@ final class DigimonSceneHub {
                 case .armorEvolved(_, let to, let digimental):
                     target = to   // the usual evolution, into the Armor; a golden one with a golden sparkle
                     golden = digimental.isGolden
+                    title = words.evolvedBanner(name(to))
                 }
                 guard let target, let data = await hub.image(for: target) else { continue }
                 hub.liveScenes.forEach { $0.sprite(key: target, dataURI: Self.dataURI(data)) }
-                hub.broadcast(Self.evolveCommand(key: target, golden: golden))
+                hub.broadcast(Self.evolveCommand(key: target, golden: golden, title: title))
             }
             hub.pushState()
         }

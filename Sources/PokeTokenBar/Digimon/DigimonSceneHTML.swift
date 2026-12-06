@@ -375,6 +375,8 @@ const BALL_TICK = 4;   // ms: the ball game's ball moves in these steps (see bal
 // The leaning's motes (step 30): vaccine blue, data green, virus purple, free grey. Its word at most every 10 min.
 const AURA = {vaccine: '#4f95ff', data: '#36c26f', virus: '#a35cff', free: '#a8a8a8'};
 const AURA_SAY_GAP = 600000;
+// An evolution (step 30): the build-up before the change, and how long its title shows after it (ms).
+const EVOLVE_BUILD = 2400, EVOLVE_REVEAL = 2000;
 const REACT_LIFE = 950;
 function elementOf(s) {
   if (s.sig) return SIG_REACT[s.sig] || null;
@@ -480,6 +482,7 @@ class Pet {
     this.y = 0; this.facing = -1; this.flipX = 1;
     this.sx = 1; this.sy = 1; this.lean = 0; this.breath = 0; this.sway = 0; this.rot = 0;
     this.parts = []; this.zs = []; this.chip = null; this.flash = 0; this.dim = 0; this.excl = 0;
+    this.rings = []; this.banner = null;   // an evolution's ring of light and its title (step 30)
     this.shots = []; this.booms = []; this.bug = null; this.bugIn = rand(8000, 20000);
     this.note = null; this.working = false;   // coding agent: lasting bubble, "busy" dots
     this.later = [];   // what waits for a battle or a Jogress to end (`afterFight`)
@@ -922,7 +925,7 @@ class Pet {
   place(offset) { this.x = this.center() + offset; this.clampX(); this.home = this.x; }
   // `golden`: an armor evolution with a golden Digimental. The same evolution, with a few gold twinkles
   // while it flickers and a gold burst at the change.
-  evolve(to, golden) {
+  evolve(to, golden, title) {
     // A Jogress's own evolution (the app sends it about 2.2 s after the merge): it plays right after the merge,
     // ahead of anything that waited. A second one before it starts only changes the target, as it would mid-evolution.
     const j = this.joining;
@@ -931,13 +934,13 @@ class Pet {
       if (j.phase === 'wait') this.startJoinEvolution();
       return;
     }
-    if (j && this.state === 'evolve') { this.d.to = to; this.d.golden = this.d.golden || !!golden; return; }
-    if (this.afterFight(() => this.evolve(to, golden))) return;
-    if (this.state === 'evolve') { this.d.to = to; this.d.golden = this.d.golden || !!golden; return; }
+    if (j && this.state === 'evolve') { this.d.to = to; this.d.golden = this.d.golden || !!golden; if (title) this.d.title = title; return; }
+    if (this.afterFight(() => this.evolve(to, golden, title))) return;
+    if (this.state === 'evolve') { this.d.to = to; this.d.golden = this.d.golden || !!golden; if (title) this.d.title = title; return; }
     if (this.key === to) return;
-    this.chip = null; this.zs = [];
+    this.chip = null; this.zs = []; this.callout = null;
     if (this.isEgg(to)) this.bug = null;
-    this.enter('evolve', {from: this.key, to, show: false, acc: 0, swapped: false, golden: !!golden, gacc: 0});
+    this.enter('evolve', {from: this.key, to, show: false, acc: 0, swapped: false, golden: !!golden, gacc: 0, title: title || null, pacc: 0});
   }
   setNow(key) { if (!assets[key] || this.key === key) return; this.key = key; this.clampX(); }
   // ---- battle (decided by the app; this only plays it) ----
@@ -2682,6 +2685,8 @@ class Pet {
     for (const who of ['me', 'foe']) { const st = this.status && this.status[who]; if (st && (st.t += dt) >= st.life) delete this.status[who]; }
     if (this.bug && this.bug.status && (this.bug.status.t += dt) >= this.bug.status.life) this.bug.status = null;
     if (this.callout && (this.callout.t += dt) > this.callout.life) this.callout = null;
+    this.rings = this.rings.filter(g => (g.t += dt) < g.life);
+    if (this.banner && (this.banner.t += dt) > this.banner.life) this.banner = null;
     if (this.bug) {
       const g = this.bug; g.t += dt;
       if (g.hit > 0) g.hit -= dt;
@@ -2812,10 +2817,20 @@ class Pet {
         ch.bites = n + (kk >= 160 ? 1 : 0);
         break; }
       case 'evolve': {
-        const T1 = 1600;
+        // The biggest moment (step 30): the scene darkens and specks of light gather while it flickers faster,
+        // a flash, a ring and a shake at the change, then its new name across the top.
+        const T1 = EVOLVE_BUILD;
         if (this.t < T1) {
           const iv = 260 - 220 * (this.t / T1); d.acc += dt; if (d.acc >= iv) { d.acc = 0; d.show = !d.show; }
           const pulse = 1 + .05 * Math.sin(this.t / 50) * (this.t / T1); this.sx = pulse; this.sy = pulse;
+          this.dim = Math.max(this.dim, .75 * this.t / T1);
+          d.pacc += dt;
+          if (d.pacc >= 70) {
+            d.pacc = 0;
+            const b = this.bb(), cx = this.x + (b.l + b.r) / 2, cy = this.ground() - 64 + (b.t + b.b) / 2, a = rand(0, 6.28), r = rand(26, 40);
+            this.parts.push({x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, vx: -Math.cos(a) * r * 1.6, vy: -Math.sin(a) * r * 1.6 - 18,
+                             t: 0, life: 560, c: d.golden ? '#ffe27a' : '#ffffff', s: 1});
+          }
           if (d.golden) {
             d.gacc += dt;
             if (d.gacc >= 320) {
@@ -2824,11 +2839,13 @@ class Pet {
             }
           }
         } else if (!d.swapped) {
-          d.swapped = true; this.key = d.to; this.clampX(); this.flash = 1;
+          d.swapped = true; this.key = d.to; this.clampX(); this.flash = 1; this.shake = Math.max(this.shake || 0, 300);
           const b = this.bb(), cx = this.x + (b.l + b.r) / 2, cy = this.ground() - 64 + (b.t + b.b) / 2;
-          this.sparkle(cx, cy, 18);
-          if (d.golden) this.sparkle(cx, cy, 14, GOLD_SPARK);
-        } else if (this.t > T1 + 600) {
+          this.sparkle(cx, cy, 28);
+          if (d.golden) this.sparkle(cx, cy, 18, GOLD_SPARK);
+          this.rings.push({x: cx, y: cy, t: 0, life: 750, c: d.golden ? '#ffd24a' : '#ffffff'});
+          if (d.title) this.banner = {text: d.title, t: 0, life: EVOLVE_REVEAL + 400};
+        } else if (this.t > T1 + EVOLVE_REVEAL) {
           this.enter('hop', {h: this.hopH});
           if (S.sleeping) this.d.then = () => this.sleep();
           // A battle that arrived mid-evolution plays now (a Jogress's evolution hands over in `updateJoin`).
@@ -2836,6 +2853,16 @@ class Pet {
         }
         break; }
     }
+  }
+  // An evolution's title across the top: big, outlined, in and out (step 30).
+  drawBanner(c, W, dark) {
+    const B = this.banner, p = B.t / B.life, a = Math.min(1, B.t / 220, (B.life - B.t) / 380);
+    const size = 9, y = this.desk ? 14 : 18 - 4 * (1 - Math.min(1, B.t / 260));
+    c.save(); c.globalAlpha = a; c.font = `800 ${size}px -apple-system, "Apple SD Gothic Neo", sans-serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineJoin = 'round'; c.lineWidth = 2.4; c.strokeStyle = dark ? 'rgba(0,0,0,.85)' : 'rgba(20,24,40,.9)'; c.strokeText(B.text, W / 2, y);
+    c.fillStyle = '#ffffff'; c.fillText(B.text, W / 2, y);
+    c.restore();
   }
   // ---- draw ----
   blit(c, img, bb, ox) {
@@ -3256,7 +3283,15 @@ class Pet {
     for (const h of this.loves) if (h.t > 0) { c.globalAlpha = Math.min(1, 2.2 * (1 - h.t / h.life)); this.drawHeart(c, h.x, h.y, PAL.heart, 1); }
     c.globalAlpha = 1;
     if (!desk && this.flash > 0) { c.fillStyle = `rgba(255,255,250,${this.flash})`; c.fillRect(0, 0, W, H); }
-    if (this.callout) this.drawCallout(c, cx, gy - this.y - hgt, dark);
+    // Nothing else speaks over an evolution (step 30).
+    if (this.callout && this.state !== 'evolve') this.drawCallout(c, cx, gy - this.y - hgt, dark);
+    for (const g of this.rings) {
+      const p = g.t / g.life;
+      c.globalAlpha = 1 - p; c.strokeStyle = g.c; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(g.x, g.y, 6 + 54 * p, 0, Math.PI * 2); c.stroke();
+    }
+    c.globalAlpha = 1;
+    if (this.banner) this.drawBanner(c, W, dark);
     else if (this.note) this.drawNote(c, cx, gy - this.y - hgt, dark);
     else if (this.working && this.state !== 'sleep') this.drawBusy(c, cx, gy - this.y - hgt - 9, dark);
   }
@@ -3343,7 +3378,7 @@ window.app = {
     if (S.sleeping) pet.sleep(); else pet.wake();
   },
   cmd(c) {
-    if (c.type === 'evolve') { whenAsset(c.key, () => { if (pet) pet.evolve(c.key, !!c.golden); }); return; }
+    if (c.type === 'evolve') { whenAsset(c.key, () => { if (pet) pet.evolve(c.key, !!c.golden, c.title || null); }); return; }
     // Only the latest battle plays: one still waiting for its foe's sprite must not start after a newer one began,
     // or the scene would show an older battle under the newer battle's result line (issue #7).
     if (c.type === 'battle') { const n = ++battleSeq; whenAsset(c.foe, () => { if (pet && n === battleSeq) pet.duel(c); }); return; }

@@ -135,6 +135,14 @@ struct DigimonText {
     // Home tidy (step 29).
     func todayExpShort(_ exp: Int) -> String { ko ? "· 오늘 +\(exp)" : "· +\(exp) today" }
     var statusButton: String { ko ? "상태" : "Status" }
+    // An evolution's title in the scene (step 30). "으로/로": 로 after a vowel or ㄹ.
+    func evolvedBanner(_ name: String) -> String {
+        guard ko else { return "Evolved into \(name)!" }
+        let last = name.unicodeScalars.last.map(\.value) ?? 0
+        let final = (0xAC00...0xD7A3).contains(last) ? (last - 0xAC00) % 28 : 0
+        return "\(name)\(final == 0 || final == 8 ? "로" : "으로") 진화!"
+    }
+    func hatchedBanner(_ name: String) -> String { ko ? "\(name) 탄생!" : "\(name) hatched!" }
     /// What a Digimon says about the habit behind the way it leans (step 30): the habit, never the attribute.
     func auraSay(_ attribute: DigimonAttribute) -> String {
         switch attribute {
