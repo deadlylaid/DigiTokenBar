@@ -343,6 +343,7 @@ struct L {
           "Nenhuma formatura neste período.", "Kein Abschluss in diesem Zeitraum.", "За этот период выпускников нет.")
     }
 
+    var usageSectionTitle: String { t("사용량", "Usage", "使用量", "Uso", "Utilisation", "Uso", "Nutzung", "Использование") }
     var generalSectionTitle: String { t("일반", "General", "一般", "General", "Général", "Geral", "Allgemein", "Основные") }
     var menuBarSectionTitle: String { t("메뉴바에 표시", "Show in menu bar", "メニューバーに表示", "Mostrar en la barra de menús", "Afficher dans la barre des menus", "Mostrar na barra de menus", "In der Menüleiste anzeigen", "Показывать в строке меню") }
     var advancedSectionTitle: String { t("고급", "Advanced", "詳細", "Avanzado", "Avancé", "Avançado", "Erweitert", "Дополнительно") }

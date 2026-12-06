@@ -66,11 +66,13 @@ struct SettingsView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
+                        // Settings tidy (step 31): the Digimon and its desktop pet together, then what the usage shows.
                         generalGroup(store)
                         if let digimon { digimonGroup(digimon) }
-                        menuBarGroup(store)
-                        trackedProvidersGroup(store)
                         floatingPetGroup(store)
+                        menuBarGroup(store)
+                        usageGroup(store)
+                        trackedProvidersGroup(store)
                         notificationsGroup(store)
                         updateGroup(store)
                         transferGroup(store)
@@ -201,61 +203,6 @@ struct SettingsView: View {
                 .labelsHidden().pickerStyle(.menu).fixedSize()
             }
             Divider()
-            groupRow {
-                // 메뉴바 스프라이트와 플로팅 펫 **둘 다**에 적용되므로 펫 섹션이 아니라 일반 섹션에 둔다.
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(l.animationQualityLabel)
-                    Text(l.animationQualityHint).font(.caption2).foregroundStyle(.tertiary)
-                }
-                Spacer()
-                Picker(l.animationQualityLabel, selection: $store.animationQuality) {
-                    Text(l.animationPowerSaver).tag(UsageStore.AnimationQuality.powerSaver)
-                    Text(l.animationBalanced).tag(UsageStore.AnimationQuality.balanced)
-                    Text(l.animationSmooth).tag(UsageStore.AnimationQuality.smooth)
-                }
-                .labelsHidden().pickerStyle(.menu).fixedSize()
-            }
-            Divider()
-            groupRow {
-                Text(l.limitDisplayModeLabel)
-                Spacer()
-                Picker(l.limitDisplayModeLabel, selection: $store.limitDisplayMode) {
-                    Text(l.limitDisplayUsed).tag(UsageStore.LimitDisplayMode.used)
-                    Text(l.limitDisplayRemaining).tag(UsageStore.LimitDisplayMode.remaining)
-                }
-                .labelsHidden().pickerStyle(.segmented).fixedSize()
-            }
-            Divider()
-            groupRow {
-                Text(l.dailyTrendPeriod)
-                Spacer()
-                Picker(l.dailyTrendPeriod, selection: $store.dailyTrendWindow) {
-                    ForEach(DailyTrendWindow.allCases) { win in
-                        Text(l.title(for: win)).tag(win)
-                    }
-                }
-                .labelsHidden().pickerStyle(.menu).fixedSize()
-            }
-            Divider()
-            // The chart the popover opens on. `allCases`, so a chart added later is offered on its own.
-            groupRow {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(l.defaultActivityView)
-                    Text(l.defaultActivityViewHint).font(.caption2).foregroundStyle(.tertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Picker(l.defaultActivityView, selection: $store.defaultActivityVisualization) {
-                    ForEach(ActivityVisualization.allCases, id: \.self) { visualization in
-                        Text(visualization.title(l)).tag(visualization)
-                    }
-                }
-                .labelsHidden().pickerStyle(.menu).fixedSize()
-            }
-            if store.claudeAccounts.count > 1 {
-                Divider()
-                trackedAccountRow(store)
-            }
             Divider()
             groupRow {
                 VStack(alignment: .leading, spacing: 1) {
@@ -303,17 +250,58 @@ struct SettingsView: View {
                 }
                 .labelsHidden().pickerStyle(.menu).fixedSize()
             }
-            Divider()
-            toggleRow(dt.fastGrowthLabel, Binding(
-                get: { digimon.isFastGrowth },
-                set: {
-                    UserDefaults.standard.set($0, forKey: DigimonStore.fastGrowthKey)
-                    digimon.setFastGrowth($0)
-                }), hint: dt.fastGrowthHint)
             if let digimonHub {
                 Divider()
                 toggleRow(dt.stayInPlaceLabel, Binding(get: { digimonHub.stayInPlace }, set: { digimonHub.setStayInPlace($0) }),
                           hint: dt.stayInPlaceHint)
+            }
+        }
+    }
+
+    /// What the usage numbers show (settings tidy, step 31: these were in General).
+    @ViewBuilder
+    private func usageGroup(_ store: UsageStore) -> some View {
+        @Bindable var store = store
+        settingsSection(l.usageSectionTitle) {
+            groupRow {
+                Text(l.limitDisplayModeLabel)
+                Spacer()
+                Picker(l.limitDisplayModeLabel, selection: $store.limitDisplayMode) {
+                    Text(l.limitDisplayUsed).tag(UsageStore.LimitDisplayMode.used)
+                    Text(l.limitDisplayRemaining).tag(UsageStore.LimitDisplayMode.remaining)
+                }
+                .labelsHidden().pickerStyle(.segmented).fixedSize()
+            }
+            Divider()
+            groupRow {
+                Text(l.dailyTrendPeriod)
+                Spacer()
+                Picker(l.dailyTrendPeriod, selection: $store.dailyTrendWindow) {
+                    ForEach(DailyTrendWindow.allCases) { win in
+                        Text(l.title(for: win)).tag(win)
+                    }
+                }
+                .labelsHidden().pickerStyle(.menu).fixedSize()
+            }
+            Divider()
+            // The chart the popover opens on. `allCases`, so a chart added later is offered on its own.
+            groupRow {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(l.defaultActivityView)
+                    Text(l.defaultActivityViewHint).font(.caption2).foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Picker(l.defaultActivityView, selection: $store.defaultActivityVisualization) {
+                    ForEach(ActivityVisualization.allCases, id: \.self) { visualization in
+                        Text(visualization.title(l)).tag(visualization)
+                    }
+                }
+                .labelsHidden().pickerStyle(.menu).fixedSize()
+            }
+            if store.claudeAccounts.count > 1 {
+                Divider()
+                trackedAccountRow(store)
             }
         }
     }
@@ -760,6 +748,31 @@ struct SettingsView: View {
             }
 
             if advancedExpanded {
+                Divider()
+                groupRow {
+                    // 메뉴바 스프라이트와 플로팅 펫 **둘 다**에 적용된다. 바꿀 일이 드물어 고급에 둔다(설정 정리, 31단계).
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(l.animationQualityLabel)
+                        Text(l.animationQualityHint).font(.caption2).foregroundStyle(.tertiary)
+                    }
+                    Spacer()
+                    Picker(l.animationQualityLabel, selection: $store.animationQuality) {
+                        Text(l.animationPowerSaver).tag(UsageStore.AnimationQuality.powerSaver)
+                        Text(l.animationBalanced).tag(UsageStore.AnimationQuality.balanced)
+                        Text(l.animationSmooth).tag(UsageStore.AnimationQuality.smooth)
+                    }
+                    .labelsHidden().pickerStyle(.menu).fixedSize()
+                }
+                // Fast growth is for trying the app out, not for raising one (settings tidy, step 31).
+                if let digimon {
+                    Divider()
+                    toggleRow(dt.fastGrowthLabel, Binding(
+                        get: { digimon.isFastGrowth },
+                        set: {
+                            UserDefaults.standard.set($0, forKey: DigimonStore.fastGrowthKey)
+                            digimon.setFastGrowth($0)
+                        }), hint: dt.fastGrowthHint)
+                }
                 Divider()
                 sessionKeyRows(store)
                     // 재시작 후엔 후보 목록이 비어 있어 조직을 바꿀 수 없다 — 열 때 한 번 채운다.
