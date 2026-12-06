@@ -135,6 +135,15 @@ struct DigimonText {
     // Home tidy (step 29).
     func todayExpShort(_ exp: Int) -> String { ko ? "· 오늘 +\(exp)" : "· +\(exp) today" }
     var statusButton: String { ko ? "상태" : "Status" }
+    /// What a Digimon says about the habit behind the way it leans (step 30): the habit, never the attribute.
+    func auraSay(_ attribute: DigimonAttribute) -> String {
+        switch attribute {
+        case .vaccine: return ko ? "햇볕 쬐며 일하니까 좋다!" : "Working in the sunshine feels good!"
+        case .data: return ko ? "이것저것 배우는 게 재밌어" : "Learning all sorts of things is fun"
+        case .virus: return ko ? "밤만 되면 힘이 솟아…" : "I come alive at night…"
+        case .free, .unknown: return ko ? "오늘은 어떤 하루가 될까?" : "What kind of day will it be?"
+        }
+    }
     var statusButtonHelp: String { ko ? "경험치, 성향, 카드 조건, 배틀 기록 보기" : "Experience, leanings, the card's requirements and battles" }
     var expTitle: String { ko ? "경험치" : "Experience" }
     func todayExp(_ exp: Int) -> String {

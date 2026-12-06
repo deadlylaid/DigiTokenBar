@@ -372,6 +372,9 @@ const SIG_REACT = {cocytus: 'freeze', garurucannon: 'freeze', royalsaber: 'shine
                    heavensknuckle: 'shine', onibidama: 'burn', beastking: 'burn', gigadestroyer: 'burn', shadowwing: 'burn',
                    hammerspark: 'shock', celestialarrow: 'shine', heavensgate: 'shine', oblivionbird: 'gloom', nightraid: 'gloom'};
 const BALL_TICK = 4;   // ms: the ball game's ball moves in these steps (see ballStep)
+// The leaning's motes (step 30): vaccine blue, data green, virus purple, free grey. Its word at most every 10 min.
+const AURA = {vaccine: '#4f95ff', data: '#36c26f', virus: '#a35cff', free: '#a8a8a8'};
+const AURA_SAY_GAP = 600000;
 const REACT_LIFE = 950;
 function elementOf(s) {
   if (s.sig) return SIG_REACT[s.sig] || null;
@@ -484,6 +487,7 @@ class Pet {
     this.guest = null; this.guests = [];   // visitors: the one walking through, the ones waiting
     this.stars = []; this.starIn = rand(1500, 4000);   // shooting stars on a meteor shower
     this.loves = []; this.clock = 0; this.touched = 0;  // hearts from a stroke; scene time and the last touch (ms)
+    this.motes = []; this.moteIn = 0; this.auraSaid = -1e9;   // the way it leans (step 30): rising motes, its word
     this.act = null; this.actAt = -1e9;   // an idle activity (state 'act') and when the last one ended
     this.resize(); this.x = this.center(); this.enter('idle', {dur: 900});
   }
@@ -728,6 +732,11 @@ class Pet {
   next() {
     const r = Math.random();
     if (this.isEgg()) { r < .45 ? this.enter('wobble', {dur: 900}) : this.enter('idle'); return; }
+    // Now and then a word about the habit behind the way it leans (step 30), at most once in AURA_SAY_GAP.
+    if (S.auraSay && this.clock - this.auraSaid > AURA_SAY_GAP && Math.random() < .25) {
+      this.auraSaid = this.clock; this.callout = {text: S.auraSay, t: 0, life: 2400};
+      this.enter('idle', {dur: 2600}); return;
+    }
     if (S.mood && Math.random() < .2) {
       const sleepy = S.mood === 'sleepy', ko = S.lang === 'ko';
       this.callout = {text: sleepy ? (ko ? '하암…' : 'Yawn…') : (ko ? '으으…' : 'Ugh…'), t: 0, life: 1400};
@@ -2568,6 +2577,19 @@ class Pet {
     this.t += dt;
     this.clock += dt;
     this.loves = this.loves.filter(h => { h.t += dt; if (h.t > 0) { h.y -= 16 * dt / 1000; h.x += h.vx * dt / 1000; } return h.t < h.life; });
+    // The way it leans (step 30): a few motes in its attribute's color rise around it, swaying, and fade.
+    if (AURA[S.aura] && !this.isEgg() && !this.fight && this.state !== 'evolve' && this.state !== 'sleep') {
+      this.moteIn -= dt;
+      if (this.moteIn <= 0) {
+        const b = this.bb();
+        // Beside the body (on it they were lost), a few bigger than one point.
+        this.moteIn = rand(320, 620);
+        const side = Math.random() < .5 ? this.x + b.l - rand(1, 7) : this.x + b.r + rand(1, 7);
+        this.motes.push({x: side, y: this.ground() - this.y - rand(0, (b.b - b.t) * .7), vy: -rand(8, 14),
+                         t: 0, life: rand(1600, 2500), c: AURA[S.aura], ph: rand(0, 6.28), s: Math.random() < .4 ? 2 : 1});
+      }
+    }
+    this.motes = this.motes.filter(m => { m.t += dt; m.y += m.vy * dt / 1000; m.x += Math.sin(m.ph + m.t / 320) * 2.4 * dt / 1000; return m.t < m.life; });
     this.sx = 1; this.sy = 1; this.lean = 0; this.y = 0; this.breath = 0; this.sway = 0; this.rot = 0;
     const target = this.facing === -1 ? 1 : -1, fstep = dt / 90;
     this.flipX = this.flipX < target ? Math.min(target, this.flipX + fstep) : Math.max(target, this.flipX - fstep);
@@ -3230,6 +3252,7 @@ class Pet {
       c.fillStyle = '#e0452c'; c.fillRect(ex - 1, ey, 2, 6); c.fillRect(ex - 1, ey + 8, 2, 2);
     }
     for (const p of this.parts) { c.globalAlpha = 1 - p.t / p.life; c.fillStyle = p.c; c.fillRect(p.x, p.y, p.s, p.s); }
+    for (const m of this.motes) { c.globalAlpha = Math.min(1, m.t / 250, (m.life - m.t) / 500); c.fillStyle = m.c; c.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s); }
     for (const h of this.loves) if (h.t > 0) { c.globalAlpha = Math.min(1, 2.2 * (1 - h.t / h.life)); this.drawHeart(c, h.x, h.y, PAL.heart, 1); }
     c.globalAlpha = 1;
     if (!desk && this.flash > 0) { c.fillStyle = `rgba(255,255,250,${this.flash})`; c.fillRect(0, 0, W, H); }

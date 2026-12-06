@@ -408,6 +408,11 @@ final class DigimonSceneHub {
         state["backdrop"] = backdrop?.rawValue ?? NSNull()
         state["prop"] = prop?.rawValue ?? NSNull()
         state["propOnDesk"] = !deskHidesProp
+        // The way it leans (step 30): motes in the leading attribute's color and, now and then, a word about
+        // the habit behind it. None for an egg or an Ultimate (no leaning), and never the attribute's name.
+        let lead = digimon.tendencies.first(where: \.leading)?.attribute
+        state["aura"] = lead?.rawValue ?? NSNull()
+        state["auraSay"] = lead.map { DigimonText(language).auraSay($0) } ?? NSNull()
         return state
     }
 
