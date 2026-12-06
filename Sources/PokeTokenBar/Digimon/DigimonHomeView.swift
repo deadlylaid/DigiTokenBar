@@ -134,9 +134,9 @@ struct DigimonText {
     /// Today's experience, without a cap: every token counts.
     // Home tidy (step 29).
     func todayExpShort(_ exp: Int) -> String { ko ? "· 오늘 +\(exp)" : "· +\(exp) today" }
-    var tendencyDetails: String { ko ? "이번 단계 자세히" : "This stage in detail" }
-    var tendencyUnfold: String { ko ? "눌러서 성향과 이번 단계 기록, 카드 조건 보기" : "Click for the leanings, this stage and the card's requirements" }
-    var tendencyFold: String { ko ? "눌러서 접기" : "Click to fold" }
+    var statusButton: String { ko ? "상태" : "Status" }
+    var statusButtonHelp: String { ko ? "경험치, 성향, 카드 조건, 배틀 기록 보기" : "Experience, leanings, the card's requirements and battles" }
+    var expTitle: String { ko ? "경험치" : "Experience" }
     func todayExp(_ exp: Int) -> String {
         let n = exp.formatted(.number.locale(Locale(identifier: ko ? "ko_KR" : "en_US")))
         return ko ? "오늘 얻은 경험치 \(n)" : "Today +\(n) EXP"
@@ -391,9 +391,11 @@ struct DigimonStatusView: View {
         VStack(alignment: .leading, spacing: 10) {
             nameRow
             progress
+            // The numbers are in a status card the user opens (game design review, 2026-12-06: the home
+            // is the Digimon's, as on the device, where the numbers are a screen of their own).
+            if detailsOpen { statusCard }
             if digimon.isJogressOpen { jogressWait }
             if digimon.isArmorOpen { armorWait }
-            if !digimon.tendencies.isEmpty { tendency }
             if !digimon.candidates.isEmpty { choice }
             if digimon.canChooseEggLine { eggChoice }
             if digimon.canBattle { battle }
@@ -621,8 +623,64 @@ struct DigimonStatusView: View {
             Text(t.name(digimon.species)).font(.title3.weight(.bold))
             if !digimon.isEgg { badge(t.level(digimon.state.partner.level)) }
             if let attribute = digimon.species.flatMap({ t.attribute($0.attribute) }) { badge(attribute) }
+            if let charm = digimon.charm {
+                Image(systemName: "seal.fill").font(.caption).foregroundStyle(Self.color(charm))
+                    .help(t.charmWaiting(charm)).accessibilityLabel(t.charmWaiting(charm))
+            }
             Spacer()
+            Button { detailsOpen.toggle() } label: {
+                HStack(spacing: 3) {
+                    Text(t.statusButton)
+                    Image(systemName: detailsOpen ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .semibold))
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(Color.secondary.opacity(detailsOpen ? 0.18 : 0.1)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(t.statusButtonHelp)
         }
+    }
+
+    /// The numbers behind the Digimon: experience, which way it leans and why, the card's requirements,
+    /// this stage's battles and the charm. Opened from the name row; the home shows none of them.
+    private var statusCard: some View {
+        let signals = digimon.state.partner.stageSignals
+        let rows = digimon.tendencies
+        let top = max(rows.map(\.pull).max() ?? 1, 0.01)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(t.expTitle).font(.caption.weight(.semibold))
+                Spacer()
+                // While waiting for a friend, EXP past the bar carries into the next stage.
+                Text("\(min(digimon.state.partner.stageExp, digimon.threshold)) / \(digimon.threshold) EXP").monospacedDigit()
+                if digimon.expToday > 0 {
+                    Text(t.todayExpShort(digimon.expToday)).monospacedDigit().foregroundStyle(.tertiary)
+                        .help(t.todayExp(digimon.expToday))
+                }
+            }
+            .font(.caption).lineLimit(1)
+            if !rows.isEmpty {
+                if let lead = rows.first(where: \.leading) {
+                    Text(t.tendencyTitle(lead.attribute)).font(.caption.weight(.semibold)).help(t.tendencyHint)
+                }
+                tendencyDetails(rows, top: top)
+            }
+            // The card's requirements already count battles; an Ultimate has none, so its battles stand alone.
+            if signals.battles > 0, digimon.stagePerformance == nil {
+                Text(t.battleStats(signals.battles, signals.battleWins * 100 / signals.battles))
+                    .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+            }
+            if let charm = digimon.charm {
+                Label(t.charmWaiting(charm), systemImage: "seal.fill")
+                    .font(.caption2.weight(.semibold)).foregroundStyle(Self.color(charm))
+                    .help(t.charmHelp)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.08)))
     }
 
     private var progress: some View {
@@ -631,12 +689,6 @@ struct DigimonStatusView: View {
                 Text(digimon.isJogressOpen ? t.jogressWaiting : digimon.isArmorOpen ? t.armorWaiting
                      : digimon.canSpecialJogress ? t.jogressLabel : t.progressLabel(digimon.state.partner.level))
                 Spacer()
-                // While waiting for a friend, EXP past the bar carries into the next stage.
-                Text("\(min(digimon.state.partner.stageExp, digimon.threshold)) / \(digimon.threshold) EXP").monospacedDigit()
-                if digimon.expToday > 0 {
-                    Text(t.todayExpShort(digimon.expToday)).monospacedDigit().foregroundStyle(.tertiary)
-                        .help(t.todayExp(digimon.expToday))
-                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -649,35 +701,6 @@ struct DigimonStatusView: View {
             }
             if digimon.isFastGrowth { Text(t.fastGrowthOn).font(.caption2).foregroundStyle(.orange) }
         }
-    }
-
-    /// Which way it is growing (attributes only, never the next form's name).
-    private var tendency: some View {
-        let rows = digimon.tendencies
-        let top = max(rows.map(\.pull).max() ?? 1, 0.01)
-        return VStack(alignment: .leading, spacing: 5) {
-            // One line, the way it leans; the bars, this stage and the card's requirements open from it
-            // (home tidy: the whole was ten lines on every look).
-            Button { detailsOpen.toggle() } label: {
-                HStack(spacing: 4) {
-                    Text(rows.first(where: \.leading).map { t.tendencyTitle($0.attribute) } ?? t.tendencyDetails)
-                        .font(.callout.weight(.semibold))
-                    Image(systemName: detailsOpen ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
-                    Spacer()
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(detailsOpen ? t.tendencyFold : t.tendencyUnfold)
-            if let charm = digimon.charm {
-                Label(t.charmWaiting(charm), systemImage: "seal.fill")
-                    .font(.caption2.weight(.semibold)).foregroundStyle(Self.color(charm))
-                    .help(t.charmHelp)
-            }
-            if detailsOpen { tendencyDetails(rows, top: top) }
-        }
-        .help(t.tendencyHint)
     }
 
     private func tendencyDetails(_ rows: [EvolutionEngine.Tendency], top: Double) -> some View {

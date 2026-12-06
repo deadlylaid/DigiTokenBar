@@ -39,6 +39,7 @@ PokeTokenBar를 바탕으로 디지몬판을 만드는 작업의 날짜별 기�
 | [step18-idle-activities.md](step18-idle-activities.md) | 생활 행동 여섯 가지(세수, 요리, 벽 타기, 낮잠, 공놀이, 같이 코딩하기) |
 | [step19-surprise-shop.md](step19-surprise-shop.md) | 놀람 교환: 진화 부적(10점), 꾸미기(배경 4개·소품 4개, 15~40점), 교환 칸 |
 | [step21-signature-moves.md](step21-signature-moves.md) | 대표 기술 전용 연출: 궁극체 20개의 모으기·연발·날아가는 모습·맞는 모습 |
+| [step30-character-first.md](step30-character-first.md) | 숫자보다 디지몬: 상태 보기(숫자는 따로 여는 카드로), 성향을 디지몬으로, 진화를 큰 순간으로 |
 | [step29-home-tidy.md](step29-home-tidy.md) | 홈 화면 정리: 같은 정보 빼기·설명은 마우스로·성향은 접기, 손님 등급과 "처음 봐요"를 도트 아이콘으로 |
 | [step28-touch-surprise.md](step28-touch-surprise.md) | 만지면 놀라는 디지몬: 쓰다듬기 10%(하루 1점), 먹이·공 30%(합쳐 하루 3점) |
 | [step27-jogress-raised.md](step27-jogress-raised.md) | 친구 합체: 코드에 키워 본 디지몬 목록을 담아, 친구가 맞는 짝을 한 번이라도 키웠으면 합체 |
@@ -589,6 +590,12 @@ PokeTokenBar를 바탕으로 디지몬판을 만드는 작업의 날짜별 기�
 - **배틀 결과 늦게 보이기(동료 피드백):** 장면에서 배틀이 끝나기 전에 홈에 결과가 떴다. 장면이 마지막 판에 끝을 알리고, 그때까지 "배틀 중…"(`defect-log.md`).
 - **메뉴바 Claude 자리:** 다시 켜면 Claude 한도가 메뉴바에서 조용히 빠지던 것을 "Claude ⟳"로 남긴다(`defect-log.md`).
 - **CI:** v0.4.0 배포 커밋의 CI가 실패했다(첫 실행은 깃허브 기계 문제로 취소, 다시 돌리니 옛 컴파일러에서 배열 조각 `+` 오류). 고쳐서 main 에 올렸고 통과(`defect-log.md`).
+
+### 2026-12-06: 게임 디자인 검토와 상태 보기 (30단계)
+
+- **왜:** 게임 업계 친구가 "정보가 너무 많고 게임 모르는 사람이 만든 티가 난다"고 했다. 게임 디자이너 관점 검토(`game-design-review.md`)와 원칙·점검표(`docs/reference/game-design.md`)를 만들고, CLAUDE.md 에 디지몬 기능을 만들기 전 점검하는 규칙을 넣었다.
+- **고른 것:** 상태 보기, 성향을 디지몬으로, 진화를 큰 순간으로(시스템 하나씩 풀기는 뺌).
+- **상태 보기:** 홈의 숫자(경험치·성향·카드 조건·배틀 기록)를 이름 줄의 "상태" 단추로 여는 카드로 옮겼다. 자세한 내용은 `step30-character-first.md`.
 
 ## 다음에 할 일
 
