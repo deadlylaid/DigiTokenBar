@@ -86,6 +86,11 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
 
 ## Features
 
+- **Home:** the Digimon first. Its numbers (experience, which way it leans, the card's requirements,
+  battles) are in a card the Status button opens. While it leans, motes in the attribute's color rise
+  beside it and now and then it mentions the habit behind it. An evolution and a graduation are moments
+  of their own: the scene darkens, specks gather, a flash and the new name across the top; at a
+  graduation the forms it grew through flash by before it rises.
 - **Scene:** the Digimon walks, sleeps and attacks bugs with its signature move. Big bugs take
   three hits. It looks sick while a usage limit is full and sleepy late at night. Now and then it
   washes up, cooks and eats, climbs a little wall, naps with a nose bubble, kicks a ball around, or
@@ -98,12 +103,13 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   hints for hidden forms, Digimentals and the Jogress partners of merge-only forms. Search by name,
   filter and sort across all lines. Pick a Digimon you have met to see its move on a training target.
   Each line shows how many of it you have raised; raise them all, the ones met only with a friend's
-  Jogress too, for the line's badge.
+  Jogress too, for the line's badge. Graduates show as the pictures of the forms they grew through.
 - **Feed and play:** give it a piece of meat or throw it a ball with the two buttons on the popover's
   scene, or right-click the desktop pet. It eats or chases and kicks the ball, then shows hearts. No
   experience, and after three of either in ten minutes it says it is full or tired. Now and then it is
   surprised instead (three times in ten): a surprise point, up to three a day. One stroke in ten on the
-  desktop pet surprises it too, and the first such surprise of the day gives a point.
+  desktop pet surprises it too, and the first such surprise of the day gives a point. Care given this stage
+  leans the next chance evolution a little toward the canon route.
 - **Desktop pet and menu bar:** the Digimon on your desktop (Settings → Desktop pet) and in the
   menu bar, with its growth %. Rub it with the pointer for hearts, double-click to make it jump, and
   pick a small, medium or large size. Settings → Digimon → Stay in place keeps it in the middle instead
