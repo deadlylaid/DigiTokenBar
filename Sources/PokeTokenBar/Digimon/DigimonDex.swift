@@ -339,6 +339,16 @@ struct DigimonDexView: View {
     @State private var demo: String?
     @State private var query = DigimonDex.Query()
 
+    /// `lineID` and `selected` open the dex on a line and a Digimon (otherwise the partner's line).
+    init(digimon: DigimonStore, hub: DigimonSceneHub, language: AppLanguage, lineID: String? = nil,
+         selected: String? = nil) {
+        self.digimon = digimon
+        self.hub = hub
+        self.language = language
+        _lineID = State(initialValue: lineID)
+        _selected = State(initialValue: selected)
+    }
+
     private var t: DigimonText { DigimonText(language) }
     private var catalog: DigimonCatalog { digimon.engine.catalog }
     private var shownLine: DigimonLine? { catalog.lines[lineID ?? digimon.state.partner.lineID] ?? digimon.line }
@@ -365,12 +375,13 @@ struct DigimonDexView: View {
                         results
                     } else if let line = shownLine {
                         let rows = DigimonDex.rows(for: line, state: digimon.state, catalog: catalog, rules: digimon.engine.rules)
+                        let tree = DigimonDexTree(rows: rows, state: digimon.state, lineID: line.id)
                         if let entry = rows.flatMap(\.entries).first(where: { $0.id == selected }) {
                             detail(entry)
                         }
-                        ForEach(rows) { row in
-                            grid(title: t.level(row.level), entries: row.entries)
-                        }
+                        // The line as an evolution tree (step 32); search results stay a grid of names.
+                        DigimonDexTreeView(tree: tree, hub: hub, partnerKey: digimon.state.partner.speciesKey, t: t,
+                                           selected: $selected)
                     }
                     if !query.isActive { badges }
                     if !query.isActive, !digimon.state.graduates.isEmpty { graduates }
@@ -574,24 +585,37 @@ struct DigimonDexView: View {
                     .font(.caption)
                 }
             }
+            let tier = DigimonDexTier.of(entry, graduated: Set(digimon.state.graduates.flatMap(\.path)))
             HStack(spacing: 8) {
-                PixelSprite(data: hub.icons[entry.id], silhouette: !entry.seen && !entry.sighted).frame(width: 56, height: 56)
+                PixelSprite(data: hub.icons[entry.id], silhouette: tier == .unknown)
+                    .frame(width: 56, height: 56)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
+                        tier == .graduated ? Self.gold : .clear, lineWidth: 2))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.seen || entry.sighted ? t.name(entry.species) : t.unknownName).font(.headline)
+                    Text(tier == .unknown ? t.unknownName : t.name(entry.species)).font(.headline)
                     Text([t.level(entry.species.level), entry.seen ? t.attribute(entry.species.attribute) : nil]
                         .compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
+                    tierSteps(tier)
                 }
             }
             if entry.sighted {
                 Text(t.metAsVisitor).font(.caption).foregroundStyle(.secondary)
             }
+            // What a graduation leaves (step 32): the first one and how many went through this form.
+            if tier == .graduated, let record = DigimonDexRecord.of(entry.id, graduates: digimon.state.graduates) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(t.dexFirstGraduation(record.firstGraduation))
+                    Text(t.dexGraduations(record.graduations))
+                }
+                .font(.caption)
+            }
             if let secret = entry.secret, !entry.seen {
                 Text(t.secretHint(secret, catalog: digimon.engine.catalog)).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // Its move, and a demo of it, for a Digimon raised or met (an unknown one keeps its secret).
-            if (entry.seen || entry.sighted), let move = DigimonMoves.name(entry.id, language: language) {
+            // Its move, and a demo of it, once raised (step 32: meeting one as a visitor shows its picture and name).
+            if entry.seen, let move = DigimonMoves.name(entry.id, language: language) {
                 HStack {
                     Text(t.dexMove(move)).font(.caption)
                     Spacer()
@@ -611,11 +635,31 @@ struct DigimonDexView: View {
             }
             links(t.evolvesFrom, entry.previous)
             links(t.evolvesTo, entry.next)
+            if let next = t.dexTierNext(tier) {
+                Text(next).font(.caption2).foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.accentColor.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    static let gold = Color(red: 0.86, green: 0.66, blue: 0.13)
+
+    /// Met · Raised · Graduated, lit up to where the user is with this Digimon (step 32).
+    private func tierSteps(_ tier: DigimonDexTier) -> some View {
+        HStack(spacing: 6) {
+            ForEach([DigimonDexTier.met, .raised, .graduated], id: \.self) { step in
+                HStack(spacing: 2) {
+                    Image(systemName: tier >= step ? "circle.fill" : "circle").font(.system(size: 6))
+                    Text(t.dexTier(step))
+                }
+                .foregroundStyle(tier >= step ? (step == .graduated ? Self.gold : Color.accentColor) : Color.secondary.opacity(0.5))
+            }
+        }
+        .font(.caption2)
     }
 
     /// Paths the user has seen are named; the others stay "???".

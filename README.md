@@ -99,9 +99,12 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   strike in a quick combo or a cross. Forty famous moves (twenty Ultimates', twenty Adults' and Perfects')
   have effects of their own, from the charge to the hit, and the one hit reacts to the element: it
   burns, freezes, crackles, gets drenched and more.
-- **Dex:** every line by stage. Digimon you have raised are shown; the rest are silhouettes, with
+- **Dex:** every line as an evolution tree: the levels top to bottom, the evolutions as lines, the routes your
+  Digimon walked in bold and the branches never taken as faint lines to silhouettes. Digimon you have raised
+  are shown; the rest are silhouettes, with
   hints for hidden forms, Digimentals and the Jogress partners of merge-only forms. Search by name,
-  filter and sort across all lines. Pick a Digimon you have met to see its move on a training target.
+  filter and sort across all lines. Pick one for its card, which opens up as you go: met (its picture and name), raised (its
+  attribute and its move on a training target), graduated (a gold frame, the first graduation and how many went through it).
   Each line shows how many of it you have raised; raise them all, the ones met only with a friend's
   Jogress too, for the line's badge. Graduates show as the pictures of the forms they grew through.
 - **Feed and play:** give it a piece of meat or throw it a ball with the two buttons on the popover's
