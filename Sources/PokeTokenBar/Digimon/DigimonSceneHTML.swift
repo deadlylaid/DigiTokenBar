@@ -737,6 +737,12 @@ class Pet {
   next() {
     const r = Math.random();
     if (this.isEgg()) { r < .45 ? this.enter('wobble', {dur: 900}) : this.enter('idle'); return; }
+    // Cared for this stage (step 31): now and then a little happy hop with a heart.
+    if (S.cared && Math.random() < .08) {
+      const b = this.bb(), cx = this.x + (b.l + b.r) / 2, top = this.ground() - (b.b - b.t);
+      this.loves.push({x: cx + rand(-4, 4), y: top + 2, vx: rand(-3, 3), t: 0, life: 1100});
+      this.enter('hop', {h: this.hopH * .5, dur: 380}); return;
+    }
     // Now and then a word about the habit behind the way it leans (step 30), at most once in AURA_SAY_GAP.
     if (S.auraSay && this.clock - this.auraSaid > AURA_SAY_GAP && Math.random() < .25) {
       this.auraSaid = this.clock; this.callout = {text: S.auraSay, t: 0, life: 2400};

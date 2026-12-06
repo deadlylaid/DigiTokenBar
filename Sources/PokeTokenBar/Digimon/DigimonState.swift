@@ -21,6 +21,8 @@ struct GrowthSignals: Codable, Sendable, Equatable {
     /// Battles and wins, weighted: a battle with another user counts `GrowthRules.codeBattleWeight`.
     var battles = 0
     var battleWins = 0
+    /// Care this stage (step 31): treats and balls given, and the first stroke of each day.
+    var care = 0
 
     var nightShare: Double { tokens > 0 ? Double(nightTokens) / Double(tokens) : 0 }
     var providerCount: Int { tokensByProvider.values.filter { $0 > 0 }.count }
@@ -30,7 +32,7 @@ struct GrowthSignals: Codable, Sendable, Equatable {
 extension GrowthSignals {
     private enum CodingKeys: String, CodingKey {
         case tokens, nightTokens, tokensByProvider, activeDays, limitHits, bugsDefeated, activeHours, toolsByDay, limitDays
-        case battles, battleWins
+        case battles, battleWins, care
     }
 
     /// Every field may be missing: saves from before a field existed decode with its default.
@@ -47,6 +49,7 @@ extension GrowthSignals {
         limitDays = try c.decodeIfPresent(Set<String>.self, forKey: .limitDays) ?? []
         battles = try c.decodeIfPresent(Int.self, forKey: .battles) ?? 0
         battleWins = try c.decodeIfPresent(Int.self, forKey: .battleWins) ?? 0
+        care = try c.decodeIfPresent(Int.self, forKey: .care) ?? 0
     }
 }
 

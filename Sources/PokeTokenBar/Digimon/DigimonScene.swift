@@ -434,6 +434,8 @@ final class DigimonSceneHub {
         let lead = digimon.tendencies.first(where: \.leading)?.attribute
         state["aura"] = lead?.rawValue ?? NSNull()
         state["auraSay"] = lead.map { DigimonText(language).auraSay($0) } ?? NSNull()
+        // Cared for this stage (step 31): now and then a little happy hop with a heart.
+        state["cared"] = digimon.state.partner.speciesKey != nil && digimon.state.partner.stageSignals.care >= 3
         return state
     }
 

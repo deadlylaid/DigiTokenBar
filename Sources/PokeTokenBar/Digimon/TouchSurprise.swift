@@ -46,6 +46,8 @@ extension EvolutionEngine {
         case .pat: book.pats += 1; n = book.pats; chance = TouchRules.patChance
         case .care: book.cares += 1; n = book.cares; chance = TouchRules.careChance
         }
+        // Care this stage (step 31): every treat or ball, and the day's first stroke.
+        if kind == .care || n == 1 { state.partner.stageSignals.care += 1 }
         var result = TouchResult()
         result.surprised = DigimonBattle.fnv1a("touch|\(player)|\(day)|\(kind.rawValue)|\(n)") % 100 < chance
         if result.surprised {

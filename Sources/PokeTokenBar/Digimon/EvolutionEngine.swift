@@ -490,6 +490,10 @@ struct EvolutionEngine: Sendable {
     static let drawBase = 0.2
     static let sameAttributeBonus = 0.5
     static let canonBonus = 0.15
+    /// Care (step 31) leans the draw toward the canon route a little more: this much per care, up to
+    /// `careCap` of them (at most +0.3, next to the same attribute's +0.5).
+    static let careCanonBonus = 0.05
+    static let careCap = 6
 
     /// How strongly a candidate pulls in the draw. An evolution charm (step 19) adds
     /// `ShopRules.charmBonus` to the candidates of its attribute.
@@ -502,7 +506,7 @@ struct EvolutionEngine: Sendable {
             if catalog.species(current)?.attribute == target.attribute { weight += Self.sameAttributeBonus }
             if let line = catalog.lines[state.partner.lineID],
                catalog.nextEvolutions(from: current, in: line).first(where: { $0.to == key })?.canon == true {
-                weight += Self.canonBonus
+                weight += Self.canonBonus + Self.careCanonBonus * Double(min(state.partner.stageSignals.care, Self.careCap))
             }
         }
         return weight
