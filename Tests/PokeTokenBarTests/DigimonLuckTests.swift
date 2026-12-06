@@ -92,9 +92,12 @@ final class DigimonLuckTests: XCTestCase {
             engine.updateLuck(&s, at: date(day: day, hour: 7))
             engine.updateLuck(&s, at: date(day: day, hour: 7, minute: 30))
             XCTAssertEqual(s.luck?.stamps, day, "one stamp per coding day, however often it refreshes")
+            // Step 31: the card is not shown; each coding day gives a surprise point (before 9 no visitor adds any).
+            XCTAssertEqual(s.luck?.surprise, day * LuckRules.codingDayPoints, "a surprise point per coding day, once")
         }
         engine.updateLuck(&s, at: date(day: 8, hour: 7))
         XCTAssertEqual(s.luck?.stamps, 6, "a day without coding gives none and takes none")
+        XCTAssertEqual(s.luck?.surprise, 6, "nor a surprise point")
         engine.addUsage(&s, tokens: 1_000, provider: "claude_code", at: date(day: 9, hour: 7))
         let events = engine.updateLuck(&s, at: date(day: 9, hour: 7))
         XCTAssertEqual(events.first, .stampCardFull)

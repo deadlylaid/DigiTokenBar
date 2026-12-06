@@ -56,8 +56,8 @@ extension DigimonText {
     var firstSeenBadge: String { ko ? "처음 봐요" : "New" }
     func surpriseTitle(_ points: Int) -> String { ko ? "놀람 \(points)" : "Surprise \(points)" }
     var surpriseHelp: String {
-        ko ? "손님이 오면 쌓여요. 내 디지몬보다 높은 단계이거나 2단계 이상 낮으면 +\(LuckRules.surpriseStage), 처음 보는 디지몬이면 +\(LuckRules.surpriseFirstSeen)."
-           : "Visitors add to it: +\(LuckRules.surpriseStage) for one at a higher stage than yours or two or more lower, +\(LuckRules.surpriseFirstSeen) for one never seen."
+        ko ? "코딩한 날마다 +\(LuckRules.codingDayPoints), 손님이 오면 더 쌓여요(내 디지몬보다 높은 단계이거나 2단계 이상 낮으면 +\(LuckRules.surpriseStage), 처음 보는 디지몬이면 +\(LuckRules.surpriseFirstSeen)). 디지몬이 놀랄 때도 가끔 생겨요."
+           : "+\(LuckRules.codingDayPoints) for each day you code, more from visitors (+\(LuckRules.surpriseStage) for one at a higher stage than yours or two or more lower, +\(LuckRules.surpriseFirstSeen) for one never seen), and now and then when your Digimon is surprised."
     }
     var visitorCame: String { ko ? "다녀갔어요" : "came by" }
     /// Who is still coming stays a surprise; only how many.
@@ -70,12 +70,6 @@ extension DigimonText {
         return n > 1 ? "\(n) visitors come today." : "A visitor comes today."
     }
     var noVisitorLeft: String { ko ? "오늘 올 손님은 다 왔어요." : "Today's visitors have all come." }
-    var stampsTitle: String { ko ? "출석 도장" : "Stamps" }
-    func stampsHelp(cards: Int) -> String {
-        let done = cards > 0 ? (ko ? " 완성 \(cards)번." : " Completed \(cards)×.") : ""
-        return (ko ? "코딩한 날마다 하나씩 찍혀요. \(LuckRules.stampCard)개를 모으면 아주 드문 손님이 바로 와요."
-                   : "One for each day you code. \(LuckRules.stampCard) bring a very rare visitor at once.") + done
-    }
     var metAsVisitor: String { ko ? "손님으로 만났어요." : "Met as a visitor." }
     func sightings(_ n: Int) -> String { ko ? "손님 \(n)종" : "\(n) visitors" }
 }
@@ -151,14 +145,8 @@ struct DigimonTodayView: View {
     }
 
     private var stamps: some View {
+        // No stamp card (step 31: it was one more thing to count): coding days give surprise points.
         HStack(spacing: 4) {
-            Text(t.stampsTitle).font(.caption).foregroundStyle(.secondary)
-            ForEach(0..<LuckRules.stampCard, id: \.self) { i in
-                Image(systemName: i < digimon.stamps ? "seal.fill" : "seal")
-                    .font(.caption2)
-                    .foregroundStyle(i < digimon.stamps ? Color.accentColor : Color.secondary.opacity(0.5))
-                    .help(t.stampsHelp(cards: digimon.stampCardsCompleted))
-            }
             Spacer()
             // Digimental fragments and finished Digimentals as numbers; the words are in the help.
             let bag = digimon.digimentalBag

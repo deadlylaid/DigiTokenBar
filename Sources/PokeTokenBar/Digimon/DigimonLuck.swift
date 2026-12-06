@@ -131,6 +131,8 @@ enum LuckRules {
     static let surpriseStage = 1
     /// ...and one never seen before.
     static let surpriseFirstSeen = 10
+    /// Surprise points for each day the user codes (step 31; it was a stamp on a card shown at home).
+    static let codingDayPoints = 1
     /// Practice battles added on a day of fighting spirit.
     static let extraPractice = 2
     /// Visits come between these hours (local time).
@@ -171,6 +173,9 @@ extension EvolutionEngine {
         if state.lifetimeSignals.activeDays.contains(day), book.stampDay != day {
             book.stampDay = day
             book.stamps += 1
+            // The stamp card is no longer shown (step 31: one thing fewer to count): each coding day gives a
+            // surprise point instead, and every seventh still brings the very rare visitor.
+            book.surprise += LuckRules.codingDayPoints
             if book.stamps >= LuckRules.stampCard {
                 book.stamps = 0
                 book.cardsCompleted += 1

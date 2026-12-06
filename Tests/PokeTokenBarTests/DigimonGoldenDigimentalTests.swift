@@ -345,7 +345,7 @@ final class DigimonGoldenDigimentalTests: XCTestCase {
         XCTAssertEqual(ko.goldenTrade, "30점으로 받기")
         XCTAssertEqual(en.goldenTrade, "Get for 30 points")
         XCTAssertEqual(ko.goldenGotTitle, "황금 디지멘탈을 받았어요!")
-        XCTAssertEqual(ko.goldenGotBody(.miracles, from: .stampCard), "기적의 디지멘탈 · 도장 선물")
+        XCTAssertEqual(ko.goldenGotBody(.miracles, from: .stampCard), "기적의 디지멘탈 · 7일 선물")
         XCTAssertEqual(ko.goldenArmorEvolvedTitle, "황금 아머 진화!")
         XCTAssertEqual(ko.goldenShort(2), "황금 2")
         XCTAssertTrue(ko.goldenHelp.contains("조각으로 모을 수 없어요"))

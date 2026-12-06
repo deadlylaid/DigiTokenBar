@@ -235,12 +235,13 @@ extension DigimonText {
         ko ? "가진 디지멘탈 \(owned) · 조각 \(fragments)" : "\(owned) owned · \(fragments) fragment\(fragments == 1 ? "" : "s")"
     }
     var digimentalsHelp: String {
-        ko ? "같은 조각 \(DigimentalRules.fragmentsPerDigimental)개가 모이면 디지멘탈이 돼요. 황금 버그를 잡거나, 손님이 두고 가거나, 출석 도장을 다 모으거나, 놀람 점수로 바꿔 모아요."
-           : "\(DigimentalRules.fragmentsPerDigimental) fragments of a kind make a Digimental. Catch golden bugs, get gifts from visitors, fill the stamp card or trade surprise points."
+        ko ? "같은 조각 \(DigimentalRules.fragmentsPerDigimental)개가 모이면 디지멘탈이 돼요. 황금 버그를 잡거나, 손님이 두고 가거나, 코딩한 날을 \(LuckRules.stampCard)일 채우거나, 놀람 점수로 바꿔 모아요."
+           : "\(DigimentalRules.fragmentsPerDigimental) fragments of a kind make a Digimental. Catch golden bugs, get gifts from visitors, code on \(LuckRules.stampCard) days or trade surprise points."
     }
-    var claimStampReward: String { ko ? "도장 선물 받기" : "Claim stamp gift" }
+    var claimStampReward: String { ko ? "\(LuckRules.stampCard)일 선물 받기" : "Claim the \(LuckRules.stampCard)-day gift" }
     var stampRewardHelp: String {
-        ko ? "출석 도장을 다 모은 선물이에요. 원하는 디지멘탈 조각을 하나 골라요." : "A gift for a full stamp card: pick the fragment you want."
+        ko ? "코딩한 날을 \(LuckRules.stampCard)일 채운 선물이에요. 원하는 디지멘탈 조각을 하나 골라요."
+           : "A gift for \(LuckRules.stampCard) days of coding: pick the fragment you want."
     }
     var exchangeSurprise: String {
         ko ? "놀람 \(DigimentalRules.exchangeCost)점 → 조각" : "\(DigimentalRules.exchangeCost) surprise → fragment"
@@ -269,8 +270,8 @@ extension DigimonText {
     /// The folded Digimental line's golden count: "황금 1".
     func goldenShort(_ n: Int) -> String { ko ? "황금 \(n)" : "\(n) golden" }
     var goldenHelp: String {
-        ko ? "황금 디지멘탈(기적·운명)은 조각으로 모을 수 없어요. 출석 도장 카드를 다 채우면 \(DigimentalRules.goldenStampOneIn)번에 1번꼴로 함께 오고, 놀람 점수 \(DigimentalRules.goldenTradeCost)점으로도 받을 수 있어요."
-           : "Golden Digimentals (Miracles, Fate) never come as fragments. A full stamp card brings one about 1 time in \(DigimentalRules.goldenStampOneIn), and \(DigimentalRules.goldenTradeCost) surprise points buy one."
+        ko ? "황금 디지멘탈(기적·운명)은 조각으로 모을 수 없어요. 코딩한 날을 \(LuckRules.stampCard)일 채우면 \(DigimentalRules.goldenStampOneIn)번에 1번꼴로 함께 오고, 놀람 점수 \(DigimentalRules.goldenTradeCost)점으로도 받을 수 있어요."
+           : "Golden Digimentals (Miracles, Fate) never come as fragments. Every \(LuckRules.stampCard) days of coding bring one about 1 time in \(DigimentalRules.goldenStampOneIn), and \(DigimentalRules.goldenTradeCost) surprise points buy one."
     }
     var goldenTrade: String { ko ? "\(DigimentalRules.goldenTradeCost)점으로 받기" : "Get for \(DigimentalRules.goldenTradeCost) points" }
     func goldenTradeHelp(_ points: Int) -> String {
@@ -286,7 +287,7 @@ extension DigimonText {
         switch s {
         case .goldenBug: return ko ? "황금 버그" : "Golden bug"
         case .visitor: return ko ? "손님 선물" : "Visitor's gift"
-        case .stampCard: return ko ? "도장 선물" : "Stamp gift"
+        case .stampCard: return ko ? "\(LuckRules.stampCard)일 선물" : "\(LuckRules.stampCard)-day gift"
         case .surprise: return ko ? "놀람 점수" : "Surprise points"
         }
     }

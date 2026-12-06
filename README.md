@@ -73,7 +73,7 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
    reroll it. With nothing met, it takes the easy route. A few forms are hidden (catch 20 bugs, or fill
    3 usage limits); earning one always wins the draw.
 4. **Armor evolution.** Some Child Digimon can take a Digimental instead of growing as usual and become
-   an Armor Digimon. Collect fragments (a rare golden bug, a visitor's gift, a full stamp card, or
+   an Armor Digimon. Collect fragments (a rare golden bug, a visitor's gift, seven days of coding, or
    surprise points); three of a kind make a Digimental. The golden Digimentals of Miracles and Fate
    come whole, rarely, and skip stages (V-mon → Magnamon).
 5. **Jogress with a friend.** When a stage that has a Jogress on its card is full, your Digimon waits
@@ -120,8 +120,8 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
 - **Today:** every day has a fortune (clear, bug swarm, fighting spirit, busy day, meteor shower), and
   visiting Digimon drop by. Most come from your dex; one in a hundred is a Digimon you have never seen,
   which then stays in the dex as "met"; a pixel crystal shows how rare a visitor is and a NEW tag one
-  never seen. Visitors add surprise points, spent in the shop. Each day you code adds a stamp;
-  seven bring a very rare Digimon you have never seen, at once. Luck does not grow with usage and cannot
+  never seen. Each day you code and each visitor add surprise points, spent in the shop; every seventh coding day
+  brings a very rare Digimon you have never seen, at once. Luck does not grow with usage and cannot
   be rerolled.
 - **Shop:** spend surprise points on an evolution charm (the next evolution leans toward the attribute you
   pick) and decorations (four popover backdrops, four props). Try a decoration on in the scene before buying;
