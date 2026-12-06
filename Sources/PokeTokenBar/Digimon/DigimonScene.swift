@@ -178,6 +178,9 @@ final class DigimonSceneHub {
     /// EVOLVE_REVEAL, and the hop after): what comes after it waits that long (step 30).
     nonisolated static let evolutionSeconds = 4.8
 
+    /// How long a graduation plays (the scene's GRAD_BYE + GRAD_FORM per form + GRAD_RISE, and a little more).
+    nonisolated static func graduationSeconds(_ forms: Int) -> Double { 1.4 + 0.45 * Double(forms) + 2.2 + 0.4 }
+
     /// Play what just happened in every scene, then show the current look.
     func play(_ events: [DigimonEvent], fed: Bool) {
         guard !events.isEmpty || fed else { return }
@@ -194,10 +197,16 @@ final class DigimonSceneHub {
                 case .hatched(let species): target = species; title = words.hatchedBanner(name(species))
                 case .evolved(_, let to): target = to; title = words.evolvedBanner(name(to))
                 case .newEgg(let line): target = "egg_\(line)"
-                case .graduated:
-                    // A send-off before it turns back into an egg.
-                    hub.broadcast(["type": "graduate"])
-                    try? await Task.sleep(for: .seconds(1.8))
+                case .graduated(_, let path):
+                    // A send-off before it turns back into an egg (step 31): the forms it grew through flash by,
+                    // then its title. Their sprites first, so each can show.
+                    let forms = path.orderedUnique()
+                    for key in forms {
+                        if let data = await hub.image(for: key) { hub.liveScenes.forEach { $0.sprite(key: key, dataURI: Self.dataURI(data)) } }
+                    }
+                    hub.broadcast(["type": "graduate", "path": forms, "say": words.farewellSay,
+                                   "title": words.graduatedBanner(path.last.map(name) ?? "")])
+                    try? await Task.sleep(for: .seconds(Self.graduationSeconds(forms.count)))
                     target = nil
                 case .jogressed(_, let partner, let to):
                     // The friend's Digimon walks in and both merge, then the evolution plays.

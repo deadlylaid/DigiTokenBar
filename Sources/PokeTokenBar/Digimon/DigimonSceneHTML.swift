@@ -377,6 +377,8 @@ const AURA = {vaccine: '#4f95ff', data: '#36c26f', virus: '#a35cff', free: '#a8a
 const AURA_SAY_GAP = 600000;
 // An evolution (step 30): the build-up before the change, and how long its title shows after it (ms).
 const EVOLVE_BUILD = 2400, EVOLVE_REVEAL = 2000;
+// A graduation (step 31): the goodbye, each past form's moment, and the rise with its title (ms).
+const GRAD_BYE = 1400, GRAD_FORM = 450, GRAD_RISE = 2200;
 const REACT_LIFE = 950;
 function elementOf(s) {
   if (s.sig) return SIG_REACT[s.sig] || null;
@@ -885,15 +887,16 @@ class Pet {
     this.enter('hop', {h: this.hopH * 1.2, dur: 560, then: () => this.enter('hop', {h: this.hopH * .6, dur: 420})});
   }
   // Graduation: a big hop, a burst of sparkles and a send-off before it becomes an egg again.
-  graduate() {
-    if (this.afterFight(() => this.graduate())) return;
+  // A graduation (step 31): a goodbye, the forms it grew through flashing by, then its title and it rises.
+  graduate(c = {}) {
+    if (this.afterFight(() => this.graduate(c))) return;
     if (this.state === 'evolve') return;
     this.chip = null; this.bug = null; this.note = null;
-    this.callout = {text: S.lang === 'ko' ? '졸업 축하해요!' : 'Graduated!', t: 0, life: 1700};
-    const b = this.bb(), cx = this.x + (b.l + b.r) / 2, cy = this.ground() - 64 + (b.t + b.b) / 2;
-    this.sparkle(cx, cy, 26); this.flash = Math.max(this.flash, .5);
     if (this.state === 'sleep') this.dim = 0;
-    this.enter('hop', {h: this.hopH * 1.5, dur: 700, then: () => this.enter('hop', {h: this.hopH * .8, dur: 520})});
+    const ko = S.lang === 'ko', path = (c.path || []).filter(k => assets[k]);
+    this.callout = {text: c.say || (ko ? '고마웠어! 또 만나!' : 'Thank you! See you again!'), t: 0, life: GRAD_BYE + 200};
+    this.beHappy(null);
+    this.enter('graduate', {path, title: c.title || (ko ? '졸업 축하해요!' : 'Graduated!'), home: this.key, shown: -1, done: false});
   }
   setAgent(a) {
     this.working = !!a.working; this.note = a.bubble || null;
@@ -2816,6 +2819,35 @@ class Pet {
         this.lean = 1.6 * dip * this.facing; this.sway = -2.4 * dip; this.sy = 1 - .04 * dip; this.breath = .02;
         ch.bites = n + (kk >= 160 ? 1 : 0);
         break; }
+      case 'graduate': {
+        const n = d.path.length, T2 = GRAD_BYE + n * GRAD_FORM;
+        if (this.t < GRAD_BYE) {
+          // Two little goodbye hops.
+          const ph = (this.t % 700) / 700; this.y = Math.sin(Math.PI * ph) * this.hopH * .5;
+        } else if (this.t < T2) {
+          // The forms it grew through, from the first, each a moment with a small flash.
+          const i = Math.min(n - 1, Math.floor((this.t - GRAD_BYE) / GRAD_FORM));
+          if (i !== d.shown) {
+            d.shown = i; this.key = d.path.at(i); this.clampX(); this.flash = Math.max(this.flash, .25);
+            const b = this.bb(); this.sparkle(this.x + (b.l + b.r) / 2, this.ground() - 64 + (b.t + b.b) / 2, 5);
+          }
+          this.dim = Math.max(this.dim, .35);
+        } else if (!d.done) {
+          d.done = true; this.key = d.home; this.clampX(); this.flash = .7;
+          const b = this.bb(), cx = this.x + (b.l + b.r) / 2, cy = this.ground() - 64 + (b.t + b.b) / 2;
+          this.sparkle(cx, cy, 30);
+          this.rings.push({x: cx, y: cy, t: 0, life: 800, c: '#ffe27a'});
+          this.banner = {text: d.title, t: 0, life: GRAD_RISE + 300};
+        } else if (this.t < T2 + GRAD_RISE) {
+          // It rises a little, sparkling, while its title shows.
+          const p = (this.t - T2) / GRAD_RISE; this.y = 26 * p * p;
+          if (Math.random() < dt / 160) { const b = this.bb(); this.sparkle(this.x + rand(b.l, b.r), this.ground() - this.y - rand(0, b.b - b.t), 2, GOLD_SPARK); }
+        } else {
+          this.key = d.home;
+          if (S.sleeping) this.sleep(); else this.enter('idle', {dur: 900});
+          this.runLater();
+        }
+        break; }
       case 'evolve': {
         // The biggest moment (step 30): the scene darkens and specks of light gather while it flickers faster,
         // a flash, a ring and a shake at the change, then its new name across the top.
@@ -3399,7 +3431,7 @@ window.app = {
     else if (c.type === 'jump') pet.jump();
     else if (c.type === 'lineDone') pet.beHappy(c.text);   // a line completed (step 26)
     else if (c.type === 'notice') pet.notice();
-    else if (c.type === 'graduate') pet.graduate();
+    else if (c.type === 'graduate') pet.graduate(c);
 
     else if (c.type === 'attack') pet.attack();
     else if (c.type === 'grab') pet.grab();

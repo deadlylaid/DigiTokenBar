@@ -656,13 +656,24 @@ struct DigimonDexView: View {
     private var graduates: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(t.graduatesTitle).font(.caption).foregroundStyle(.secondary)
+            // An album (step 31): the forms each graduate grew through as pictures, its name and the day; the
+            // whole path in words under the pointer.
             ForEach(Array(digimon.state.graduates.enumerated().reversed()), id: \.offset) { _, record in
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(record.path.map { t.name(catalog.species($0)) }.joined(separator: " → "))
-                        .font(.caption)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(record.graduatedAt, style: .date).font(.caption2).foregroundStyle(.tertiary)
+                let forms = record.path.orderedUnique()
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 2) {
+                        ForEach(Array(forms.enumerated()), id: \.offset) { i, key in
+                            if i > 0 { Image(systemName: "chevron.right").font(.system(size: 6)).foregroundStyle(.tertiary) }
+                            PixelSprite(data: hub.icons[key]).frame(width: 24, height: 24)
+                                .task(id: key) { _ = await hub.image(for: key) }
+                        }
+                    }
+                    HStack(spacing: 6) {
+                        Text(forms.last.map { t.name(catalog.species($0)) } ?? "").font(.caption.weight(.semibold))
+                        Text(record.graduatedAt, style: .date).font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
+                .help(forms.map { t.name(catalog.species($0)) }.joined(separator: " → "))
             }
         }
     }

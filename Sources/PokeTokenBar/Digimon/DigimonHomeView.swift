@@ -143,6 +143,9 @@ struct DigimonText {
         return "\(name)\(final == 0 || final == 8 ? "로" : "으로") 진화!"
     }
     func hatchedBanner(_ name: String) -> String { ko ? "\(name) 탄생!" : "\(name) hatched!" }
+    // A graduation in the scene (step 31).
+    func graduatedBanner(_ name: String) -> String { ko ? "\(name) 졸업!" : "\(name) graduated!" }
+    var farewellSay: String { ko ? "고마웠어! 또 만나!" : "Thank you! See you again!" }
     /// What a Digimon says about the habit behind the way it leans (step 30): the habit, never the attribute.
     func auraSay(_ attribute: DigimonAttribute) -> String {
         switch attribute {

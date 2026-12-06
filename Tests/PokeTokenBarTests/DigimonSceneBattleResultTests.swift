@@ -105,7 +105,7 @@ final class DigimonSceneBattleResultTests: XCTestCase {
             })()
             """)
             let expectedAfter = ["cheer": "hop", "notice": "hop", "jump": "hop", "feed": "eat", "sleep": "sleep",
-                                 "evolve": "evolve", "graduate": "hop"]
+                                 "evolve": "evolve", "graduate": "graduate"]   // a graduation is its own state (step 31)
             for (name, after) in expectedAfter {
                 let c = try XCTUnwrap(r[name] as? [String: Any], name)
                 XCTAssertEqual(c["decided"] as? Bool, true, "\(name): every round plays and the result shows: \(c)")
@@ -276,7 +276,7 @@ final class DigimonSceneBattleResultTests: XCTestCase {
         try await scene { scene in
             try await withOmnimon(scene)
             let after = ["cheer": "hop", "notice": "hop", "jump": "hop", "feed": "eat", "sleep": "sleep",
-                         "graduate": "hop", "battle": "duel"]
+                         "graduate": "graduate", "battle": "duel"]   // a graduation is its own state (step 31)
             for (cut, expected) in after {
                 let r = try await jogress(scene, cut: cut, cutAt: 60, evolveAt: 140)
                 let states = r["states"] as? [String] ?? []
