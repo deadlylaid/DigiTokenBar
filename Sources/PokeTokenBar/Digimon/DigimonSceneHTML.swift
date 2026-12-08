@@ -206,6 +206,72 @@ function drawBackdrop(c, bg, W, H, dark, now) {
     for (let y = hz + 3, step = 2; y < H; y += step, step++) c.fillRect(0, y, W, 1);
   }
 }
+// Step 33: the ground grows with the dex (grass, flowers, pebbles, a bush, butterflies) and a flower in its
+// egg color per completed line; in the winter festival snow lies on it and a little tree stands. Popover only.
+const TREE = ['....y....', '....g....', '...gGg...', '..gGgGg..', '...gGg...', '..gGgGg..', '.gGgGgGg.', '..gGgGg..',
+              '.gGgGgGg.', 'gGgGgGgGg', '....t....', '...ttt...'];
+const TREE_C = {y: '#ffd84a', g: '#2f7d3b', G: '#4ea85a', t: '#7a4a2a'};
+function drawGarden(c, W, H, dark, now) {
+  const hz = Math.round(H * .8), band = H - hz, lvl = S.garden || 0, snow = !!S.winter;
+  const spot = (i, k) => ({x: Math.floor(hash01(i * 7 + k) * W), y: hz + 2 + Math.floor(hash01(i * 13 + k + 5) * Math.max(1, band - 4))});
+  if (lvl >= 1) {   // grass tufts
+    c.fillStyle = snow ? (dark ? '#4b5a52' : '#9fb8a4') : (dark ? '#3f6e3a' : '#6cae55');
+    for (let i = 0; i < 8 + 4 * lvl; i++) { const p = spot(i, 101); c.fillRect(p.x, p.y, 1, 2); c.fillRect(p.x - 1, p.y + 1, 1, 1); c.fillRect(p.x + 1, p.y + 1, 1, 1); }
+  }
+  if (lvl >= 2) {   // little flowers
+    for (let i = 0; i < 3 * lvl; i++) {
+      const p = spot(i, 211); c.fillStyle = dark ? '#3f6e3a' : '#5a9a48'; c.fillRect(p.x, p.y + 1, 1, 2);
+      c.fillStyle = snow ? '#ffffff' : (i % 2 ? '#ffe066' : '#ffffff'); c.fillRect(p.x, p.y, 1, 1);
+    }
+  }
+  if (lvl >= 3) {   // pebbles
+    c.fillStyle = dark ? '#5a5c66' : '#b9ad95';
+    for (let i = 0; i < 6; i++) { const p = spot(i, 307); c.fillRect(p.x, p.y + 1, 2, 1); }
+  }
+  if (lvl >= 4 && !snow) {   // a bush at the right
+    pixelDisc(c, Math.round(W * .93), hz + 1, 5, dark ? '#2f5a33' : '#4f9a48', (x, y) => y <= hz + 1);
+    pixelDisc(c, Math.round(W * .93) - 2, hz - 1, 2, dark ? '#3f7a40' : '#6cc45a', (x, y) => y <= hz);
+  }
+  // A flower in its egg color for every completed line, along the horizon.
+  (S.flowers || []).forEach((hex, i) => {
+    const x0 = snow ? W * .16 : W * .05;   // right of the tree in winter
+    const x = Math.round(x0 + i * Math.min(9, W * .45 / Math.max(1, S.flowers.length))), y = hz - 3;
+    c.fillStyle = dark ? '#3f6e3a' : '#4f8a40'; c.fillRect(x, y + 1, 1, 3);
+    c.fillStyle = '#' + hex; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3);
+    c.fillStyle = '#fff6c0'; c.fillRect(x, y, 1, 1);
+  });
+  if (lvl >= 5 && !snow) {   // two butterflies
+    for (let i = 0; i < 2; i++) {
+      const t = now / 1000 + i * 3.1, x = Math.round(W * (.25 + .5 * hash01(i + 40)) + Math.sin(t * .7) * 18), y = Math.round(hz - 10 + Math.sin(t * 1.9) * 4);
+      const open = Math.floor(now / 180 + i) % 2 === 0;
+      c.fillStyle = i ? '#ff9ec7' : '#ffd84a';
+      if (open) { c.fillRect(x - 2, y, 2, 2); c.fillRect(x + 1, y, 2, 2); } else { c.fillRect(x - 1, y, 1, 2); c.fillRect(x + 1, y, 1, 2); }
+      c.fillStyle = '#3b3f4a'; c.fillRect(x, y, 1, 2);
+    }
+  }
+  if (snow) {
+    // Snow lying on the ground, a little uneven, and a tree with blinking lights at the left.
+    c.fillStyle = dark ? 'rgba(225,232,245,.75)' : '#ffffff';
+    c.fillRect(0, hz, W, 2);
+    for (let x = 0; x < W; x++) if (hash01(x + 900) > .6) c.fillRect(x, hz - 1, 1, 1);
+    const tx = Math.round(W * .07), ty = hz - TREE.length + 1;
+    TREE.forEach((row, r) => [...row].forEach((v, k) => { if (TREE_C[v]) { c.fillStyle = TREE_C[v]; c.fillRect(tx + k, ty + r, 1, 1); } }));
+    const lights = ['#ff5a5a', '#ffd84a', '#5ab4ff', '#ffffff'];
+    [[4, 3], [3, 5], [5, 6], [2, 8], [6, 8], [4, 9]].forEach(([k, r], i) => {
+      if (Math.floor(now / 500 + i) % 3 === 0) return;
+      c.fillStyle = lights[i % lights.length]; c.fillRect(tx + k, ty + r, 1, 1);
+    });
+  }
+}
+// Falling snow, in front of the pet (step 33).
+function drawSnowfall(c, W, H, dark, now) {
+  for (let i = 0; i < 34; i++) {
+    const speed = 9 + hash01(i + 70) * 10, y = ((now / 1000) * speed + hash01(i + 80) * H) % (H * .85);
+    const x = (hash01(i + 90) * W + Math.sin(now / 900 + i) * 3 + W) % W;
+    c.fillStyle = dark ? 'rgba(235,240,255,.75)' : (i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(205,220,240,.95)');
+    c.fillRect(Math.round(x), Math.round(y), i % 5 ? 1 : 2, i % 5 ? 1 : 2);
+  }
+}
 // Props stand on the ground, behind the pet. Rows of letters, like the activity props.
 const PLANT = ['..l...l..', '.lLl.lLl.', '.lLLlLLl.', '..lLLLl..', '...lLl...', '....s....', '....s....',
                '.ppppppp.', '.pPPPPPp.', '..pPPPp..', '..pPPPp..', '...ppp...'];
@@ -467,13 +533,27 @@ function bboxOf(cv) {
   return {l, t, r, b};
 }
 function whenAsset(key, fn) { if (assets[key]) fn(); else (waiting[key] = waiting[key] || []).push(fn); }
+// Where a hat sits (step 33): across the middle of the top three rows, then down to the head there (between
+// two horns, say, it sits on the head rather than on their tips).
+function headOf(img, bb) {
+  const d = img.getContext('2d').getImageData(0, 0, 64, 64).data, on = (x, y) => d[(y * 64 + x) * 4 + 3] > 0;
+  let lo = 64, hi = -1;
+  for (let y = bb.t; y < Math.min(bb.b, bb.t + 3); y++) for (let x = 0; x < 64; x++) {
+    if (on(x, y)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  }
+  const x = hi < 0 ? (bb.l + bb.r) / 2 : (lo + hi + 1) / 2, cx = Math.floor(x);
+  let y = bb.t;
+  while (y < bb.b - 1 && ![cx - 1, cx, cx + 1].some(k => k >= 0 && k < 64 && on(k, y))) y++;
+  return {x, y};
+}
 async function addSprite(key, src) {
   if (assets[key]) return;
   const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   if (!im || assets[key]) return;
   const img = document.createElement('canvas'); img.width = img.height = 64;
   const x = img.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, 64, 64);
-  assets[key] = {img, sil: [silhouette(img, '#262a36'), silhouette(img, '#f1f3fa'), silhouette(img, '#5b7fd6')], bb: bboxOf(img)};
+  const bb = bboxOf(img);
+  assets[key] = {img, sil: [silhouette(img, '#262a36'), silhouette(img, '#f1f3fa'), silhouette(img, '#5b7fd6')], bb, head: headOf(img, bb)};
   const fns = waiting[key] || []; delete waiting[key];
   fns.forEach(f => f());
 }
@@ -2694,6 +2774,9 @@ class Pet {
     for (const who of ['me', 'foe']) { const st = this.status && this.status[who]; if (st && (st.t += dt) >= st.life) delete this.status[who]; }
     if (this.bug && this.bug.status && (this.bug.status.t += dt) >= this.bug.status.life) this.bug.status = null;
     if (this.callout && (this.callout.t += dt) > this.callout.life) this.callout = null;
+    if (!this.callout && this.tellQ && this.tellQ.length && this.state !== 'evolve' && this.state !== 'graduate') {
+      this.callout = {text: this.tellQ.shift(), t: 0, life: 2300};
+    }
     this.rings = this.rings.filter(g => (g.t += dt) < g.life);
     if (this.banner && (this.banner.t += dt) > this.banner.life) this.banner = null;
     if (this.bug) {
@@ -2918,6 +3001,7 @@ class Pet {
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     c.setTransform(s, 0, 0, s, 0, 0); c.imageSmoothingEnabled = false;
     if (!desk && S.backdrop) drawBackdrop(c, S.backdrop, W, H, dark, performance.now());
+    if (!desk) drawGarden(c, W, H, dark, performance.now());
     if (this.shake > 0) c.translate(Math.round(rand(-1, 1)), Math.round(rand(-1, 1)));   // a quake shakes the scene
     const evolving = this.state === 'evolve' && !this.d.swapped;
     let A = assets[this.key], img = A.img;
@@ -2974,6 +3058,7 @@ class Pet {
     if (S.mood === 'sick' && !evolving && A.sil[2]) { c.globalAlpha = .22; this.blit(c, A.sil[2], bb, -(bb.l + bb.r) / 2); c.globalAlpha = 1; }
     const myStatus = this.status && this.status.me;
     if (myStatus && !evolving) this.drawStatusTint(c, myStatus, A, im => this.blit(c, im, bb, -(bb.l + bb.r) / 2));
+    if (S.holiday === 'christmas' && !evolving && !this.isEgg()) this.drawHat(c, A);
     c.restore();
     if (myStatus && !evolving) this.drawStatusFx(c, myStatus, {l: cx - (bb.r - bb.l) / 2, r: cx + (bb.r - bb.l) / 2, t: gy - this.y - hgt, b: gy - this.y});
     if (this.fight) this.drawFoe(c, gy, dark);
@@ -3320,6 +3405,7 @@ class Pet {
     for (const m of this.motes) { c.globalAlpha = Math.min(1, m.t / 250, (m.life - m.t) / 500); c.fillStyle = m.c; c.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s); }
     for (const h of this.loves) if (h.t > 0) { c.globalAlpha = Math.min(1, 2.2 * (1 - h.t / h.life)); this.drawHeart(c, h.x, h.y, PAL.heart, 1); }
     c.globalAlpha = 1;
+    if (!desk && S.winter) drawSnowfall(c, W, H, dark, performance.now());
     if (!desk && this.flash > 0) { c.fillStyle = `rgba(255,255,250,${this.flash})`; c.fillRect(0, 0, W, H); }
     // Nothing else speaks over an evolution (step 30).
     if (this.callout && this.state !== 'evolve') this.drawCallout(c, cx, gy - this.y - hgt, dark);
@@ -3366,6 +3452,21 @@ class Pet {
     c.fillStyle = light ? '#1c1d21' : '#f1f2f5'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(text, bx + bw / 2, by + bh / 2 + .5);
     c.restore();
+  }
+  // A Santa hat on Christmas Eve and Day (step 33), in the pet's own frame so it flips and squashes with it.
+  drawHat(c, A) {
+    const rows = ['....w..', '...rr..', '..rrrr.', '.rrrrr.', 'wwwwwww'], col = {r: '#d8342c', w: '#ffffff'};
+    const x0 = Math.round(A.head.x - (A.bb.l + A.bb.r) / 2) - 3, y0 = -(A.bb.b - A.head.y) - rows.length + 2;
+    rows.forEach((row, r) => [...row].forEach((v, k) => { if (col[v]) { c.fillStyle = col[v]; c.fillRect(x0 + k, y0 + r, 1, 1); } }));
+  }
+  // What happened while the user was away (step 33): a little hop and hearts, then each line in turn.
+  tell(lines) {
+    if (!lines || !lines.length) return;
+    if (this.state === 'sleep') this.wake();
+    this.tellQ = lines.slice();
+    if (this.canAct() && !this.isEgg()) this.enter('hop', {h: this.hopH * .7, dur: 420});
+    const b = this.bb(), cx = this.x + (b.l + b.r) / 2, top = this.ground() - (b.b - b.t) - this.y;
+    for (let i = 0; i < 3; i++) this.loves.push({x: cx + rand(-8, 8), y: top + rand(0, 6), vx: rand(-5, 5), t: -i * 160, life: 1100});
   }
   drawCallout(c, headX, headY, dark) {
     const co = this.callout, p = co.t / co.life, sc = this.scale, desk = this.desk;
@@ -3436,6 +3537,7 @@ window.app = {
     else if (c.type === 'toss') pet.toss(c);
     else if (c.type === 'jump') pet.jump();
     else if (c.type === 'lineDone') pet.beHappy(c.text);   // a line completed (step 26)
+    else if (c.type === 'tell') pet.tell(c.lines);   // the time away (step 33)
     else if (c.type === 'notice') pet.notice();
     else if (c.type === 'graduate') pet.graduate(c);
 

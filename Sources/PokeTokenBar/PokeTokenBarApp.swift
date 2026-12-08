@@ -736,6 +736,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         stopOutsideClickMonitor()
         digimonHub.setPreview(nil)   // a decoration tried on in the shop comes off with the popover
+        digimonHub.popoverClosed()   // the Digimon tells what happened when it opens after a while (step 33)
         popover.contentViewController = nil
         syncMenuAnimation()
     }

@@ -128,12 +128,37 @@ final class DigimonSceneHub {
     /// Today's visits already walked through a live scene this run ("day|species"). A visit that
     /// came while no scene was showing plays when the next one opens.
     @ObservationIgnored private var playedVisits: Set<String> = []
+    /// What happened since the popover last closed (step 33); nil while it is open. The popover tells it
+    /// when it opens after a long while.
+    @ObservationIgnored private(set) var away: DigimonAwayLog?
+    @ObservationIgnored var clock: () -> Date = Date.init
+    /// Seasonal decorations (step 33): on unless turned off in Settings (saved per Mac).
+    private(set) var seasonal = true
 
     private struct WeakScene { weak var scene: DigimonScene? }
 
     init(digimon: DigimonStore, sprites: DigimonSpriteStore = DigimonSpriteStore()) {
         self.digimon = digimon
         self.sprites = sprites
+        away = DigimonAwayLog(since: Date())
+        seasonal = UserDefaults.standard.object(forKey: DigimonSeason.decorationsKey) as? Bool ?? true
+    }
+
+    /// The popover closed: start counting what happens until it opens again (step 33).
+    func popoverClosed() { away = DigimonAwayLog(since: clock()) }
+
+    /// Settings: seasonal decorations on or off (saved per Mac). Every scene follows at once.
+    func setSeasonal(_ on: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(on, forKey: DigimonSeason.decorationsKey)
+        guard on != seasonal else { return }
+        seasonal = on
+        refresh()
+    }
+
+    /// The lines the opening popover says about the time away, or nil (step 33).
+    func awayStory(_ log: DigimonAwayLog?) -> [String]? {
+        let now = clock(), t = DigimonText(language), catalog = digimon.engine.catalog
+        return log?.story(now: now, holiday: DigimonSeason.holiday(now), text: t) { t.name(catalog.species($0)) }
     }
 
     /// Sick while a usage limit is full (it hurts more than being tired), sleepy in the small hours.
@@ -153,7 +178,13 @@ final class DigimonSceneHub {
     func register(_ scene: DigimonScene) {
         scenes.removeAll { $0.scene == nil }
         scenes.append(WeakScene(scene: scene))
-        scene.onBugDefeated = { [weak self] count in self?.digimon.recordBugDefeated(count: count) }
+        scene.onBugDefeated = { [weak self] count in
+            self?.digimon.recordBugDefeated(count: count)
+            self?.away?.bugs += max(0, count)
+        }
+        // An opening popover takes the time-away log: it tells it after the visits (step 33).
+        let log = scene.mode == .popover ? away : nil
+        if scene.mode == .popover { away = nil }
         scene.onGoldenBug = { [weak self] in self?.digimon.recordGoldenBug() }
         scene.onBattleDone = { [weak self] in self?.battleInPlay = false }
         enqueue { hub in
@@ -163,6 +194,7 @@ final class DigimonSceneHub {
             for visit in hub.digimon.visitorsToday where !hub.playedVisits.contains(hub.visitID(visit.species)) {
                 await hub.playVisit(visit.species, tier: visit.tier, firstSeen: visit.firstSeen, gift: visit.gift != nil, in: [scene])
             }
+            if let lines = hub.awayStory(log) { scene.command(["type": "tell", "lines": lines]) }
         }
     }
 
@@ -183,6 +215,7 @@ final class DigimonSceneHub {
 
     /// Play what just happened in every scene, then show the current look.
     func play(_ events: [DigimonEvent], fed: Bool) {
+        away?.record(events)
         guard !events.isEmpty || fed else { return }
         enqueue { hub in
             if fed { hub.broadcast(["type": "feed"]) }
@@ -318,10 +351,15 @@ final class DigimonSceneHub {
         playedVisits.insert(visitID(species))
         let t = DigimonText(language)
         let name = t.name(digimon.engine.catalog.species(species))
+        // The holiday's special visitor greets with the day (step 33).
+        let now = clock()
+        let holidayGuest = DigimonSeason.bringsVisitor(now) && digimon.visitorsToday.contains { $0.species == species && $0.special }
+        let greet = holidayGuest ? DigimonSeason.holiday(now).map(t.holidayGreeting) ?? t.visitorGreeting(name, firstSeen: firstSeen)
+                                 : t.visitorGreeting(name, firstSeen: firstSeen)
         scenes.forEach {
             $0.sprite(key: species, dataURI: Self.dataURI(data))
             $0.command(["type": "visit", "visitor": species, "tier": tier.rawValue, "fresh": firstSeen,
-                        "greet": t.visitorGreeting(name, firstSeen: firstSeen), "gift": gift,
+                        "greet": greet, "gift": gift,
                         "giftText": t.giftCallout])
         }
     }
@@ -436,6 +474,13 @@ final class DigimonSceneHub {
         state["auraSay"] = lead.map { DigimonText(language).auraSay($0) } ?? NSNull()
         // Cared for this stage (step 31): now and then a little happy hop with a heart.
         state["cared"] = digimon.state.partner.speciesKey != nil && digimon.state.partner.stageSignals.care >= 3
+        // Step 33: the winter festival (snow, a tree, a hat on the holidays) unless turned off, and the ground
+        // that grows with the dex, a flower per completed line.
+        let now = clock()
+        state["winter"] = seasonal && DigimonSeason.isWinterFestival(now)
+        state["holiday"] = seasonal ? (DigimonSeason.holiday(now)?.rawValue ?? NSNull()) : NSNull()
+        state["garden"] = DigimonGarden.level(raised: digimon.state.dex.count)
+        state["flowers"] = DigimonGarden.flowers(lines: digimon.lines, dex: digimon.state.dex)
         return state
     }
 

@@ -254,6 +254,9 @@ struct SettingsView: View {
                 Divider()
                 toggleRow(dt.stayInPlaceLabel, Binding(get: { digimonHub.stayInPlace }, set: { digimonHub.setStayInPlace($0) }),
                           hint: dt.stayInPlaceHint)
+                Divider()
+                toggleRow(dt.seasonalTitle, Binding(get: { digimonHub.seasonal }, set: { digimonHub.setSeasonal($0) }),
+                          hint: dt.seasonalHelp)
             }
         }
     }

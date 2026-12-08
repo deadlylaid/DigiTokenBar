@@ -91,6 +91,11 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   beside it and now and then it mentions the habit behind it. An evolution and a graduation are moments
   of their own: the scene darkens, specks gather, a flash and the new name across the top; at a
   graduation the forms it grew through flash by before it rises.
+- **While you were away, seasons and the ground:** open the popover after an hour or more and the Digimon tells
+  you what happened (an evolution, visitors, bugs caught). In December snow falls and a little tree stands, a hat
+  comes out on Christmas Eve and Day, and Christmas Day and New Year's Day bring a special visitor (Settings can turn
+  the decorations off). The ground grows grass, flowers, pebbles, a bush and butterflies as you raise more Digimon,
+  and every completed line plants a flower in its egg color.
 - **Scene:** the Digimon walks, sleeps and attacks bugs with its signature move. Big bugs take
   three hits. It looks sick while a usage limit is full and sleepy late at night. Now and then it
   washes up, cooks and eats, climbs a little wall, naps with a nose bubble, kicks a ball around, or

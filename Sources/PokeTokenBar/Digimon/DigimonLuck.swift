@@ -33,7 +33,7 @@ struct DigimonVisit: Codable, Sendable, Equatable {
     var tier: VisitorTier
     var at: Date
     var arrived = false
-    /// Brought by a full stamp card.
+    /// Brought by a full stamp card, or by a holiday (step 33).
     var special = false
     /// Set on arrival: never raised nor met before, and the surprise points it gave.
     var firstSeen = false
@@ -255,6 +255,17 @@ extension EvolutionEngine {
             guard let (species, tier) = visitor(tiers, state: state, excluding: chosen, rng: &rng) else { return nil }
             chosen.insert(species)
             return DigimonVisit(species: species, tier: tier, at: at)
+        }
+        // Christmas Day and New Year's Day (step 33): a special visitor too, very rare or better and never
+        // seen before (like the seventh coding day's), arriving in the morning.
+        if DigimonSeason.bringsVisitor(now, calendar: calendar) {
+            var holidayRng = SeededGenerator(seed: DigimonBattle.fnv1a("holiday|\(player)|\(day)"))
+            if let (species, tier) = visitor(LuckRules.specialTiers, state: state, excluding: chosen, neverSeen: true,
+                                             rng: &holidayRng) {
+                book.visits.append(DigimonVisit(species: species, tier: tier,
+                                                at: start.addingTimeInterval(TimeInterval(LuckRules.visitHours.lowerBound * 3600)),
+                                                special: true))
+            }
         }
         return book
     }
