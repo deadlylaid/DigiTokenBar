@@ -108,6 +108,26 @@ struct DigimonDex {
     }
 }
 
+// MARK: Sections
+
+extension DigimonDex {
+    enum Section: String, CaseIterable {
+        case tree, badges, album
+    }
+}
+
+extension DigimonText {
+    func dexSection(_ section: DigimonDex.Section) -> String {
+        switch section {
+        case .tree: return ko ? "계통도" : "Tree"
+        case .badges: return ko ? "배지" : "Badges"
+        case .album: return ko ? "앨범" : "Album"
+        }
+    }
+    func dexLineTitle(_ name: String) -> String { ko ? "\(name) 줄기" : "\(name) line" }
+    var dexAlbumEmpty: String { ko ? "아직 졸업한 디지몬이 없어요." : "No graduates yet." }
+}
+
 // MARK: Search, filter, sort
 
 extension DigimonDex {
@@ -338,6 +358,8 @@ struct DigimonDexView: View {
     /// The Digimon whose move demo is open (step 24).
     @State private var demo: String?
     @State private var query = DigimonDex.Query()
+    /// Tree, badges or album: one thing at a time (step 32).
+    @AppStorage("digimonDexSection") private var section = DigimonDex.Section.tree
 
     /// `lineID` and `selected` open the dex on a line and a Digimon (otherwise the partner's line).
     init(digimon: DigimonStore, hub: DigimonSceneHub, language: AppLanguage, lineID: String? = nil,
@@ -369,22 +391,32 @@ struct DigimonDexView: View {
             }
             DigimentalPanel(digimon: digimon, t: t)
             searchBar
+            if !query.isActive {
+                Picker("", selection: $section) {
+                    ForEach(DigimonDex.Section.allCases, id: \.self) { Text(t.dexSection($0)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if query.isActive {
                         results
+                    } else if section == .badges {
+                        badges
+                    } else if section == .album {
+                        graduates
                     } else if let line = shownLine {
                         let rows = DigimonDex.rows(for: line, state: digimon.state, catalog: catalog, rules: digimon.engine.rules)
                         let tree = DigimonDexTree(rows: rows, state: digimon.state, lineID: line.id)
                         if let entry = rows.flatMap(\.entries).first(where: { $0.id == selected }) {
                             detail(entry)
                         }
+                        lineHeader(line)
                         // The line as an evolution tree (step 32); search results stay a grid of names.
                         DigimonDexTreeView(tree: tree, hub: hub, partnerKey: digimon.state.partner.speciesKey, t: t,
                                            selected: $selected)
                     }
-                    if !query.isActive { badges }
-                    if !query.isActive, !digimon.state.graduates.isEmpty { graduates }
                 }
                 .reservesScrollerLane()
             }
@@ -671,6 +703,20 @@ struct DigimonDexView: View {
     }
 
     /// Every line's badge (step 26): the medal in the line's egg color once complete. Click one to open it.
+    /// The line's name and its badge with how many are raised, over the tree (step 32).
+    private func lineHeader(_ line: DigimonLine) -> some View {
+        let p = DigimonDex.lineProgress(line, dex: digimon.state.dex)
+        return HStack(spacing: 6) {
+            Text(t.dexLineTitle(t.lineName(line, catalog: catalog))).font(.caption.weight(.semibold))
+            Spacer()
+            LineBadge(name: t.lineName(line, catalog: catalog), progress: p, color: Color(hexString: line.eggColorHex),
+                      size: 18, showsName: false)
+                .fixedSize()
+            Text("\(p.raised)/\(p.total)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .help(t.badgeHelp(t.lineName(line, catalog: catalog), p))
+    }
+
     private var badges: some View {
         let lines = t.sortedLines(digimon.lines, catalog: catalog)
         let progress = lines.map { DigimonDex.lineProgress($0, dex: digimon.state.dex) }
@@ -682,13 +728,13 @@ struct DigimonDexView: View {
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
             .help(t.badgesHint)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 10) {
                 ForEach(Array(zip(lines, progress)), id: \.0.id) { line, p in
                     Button {
-                        lineID = line.id; selected = nil; query = DigimonDex.Query()
+                        lineID = line.id; selected = nil; query = DigimonDex.Query(); section = .tree
                     } label: {
                         LineBadge(name: t.lineName(line, catalog: catalog), progress: p,
-                                  color: Color(hexString: line.eggColorHex))
+                                  color: Color(hexString: line.eggColorHex), current: line.id == shownLine?.id)
                     }
                     .buttonStyle(.plain)
                     .help(t.badgeHelp(t.lineName(line, catalog: catalog), p))
@@ -698,25 +744,38 @@ struct DigimonDexView: View {
     }
 
     private var graduates: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(t.graduatesTitle).font(.caption).foregroundStyle(.secondary)
-            // An album (step 31): the forms each graduate grew through as pictures, its name and the day; the
-            // whole path in words under the pointer.
+            if digimon.state.graduates.isEmpty {
+                Text(t.dexAlbumEmpty).font(.caption).foregroundStyle(.secondary)
+            }
+            // An album (steps 31, 32): a card per graduate, the forms it grew through across the whole width,
+            // its name and the day; the whole path in words under the pointer.
             ForEach(Array(digimon.state.graduates.enumerated().reversed()), id: \.offset) { _, record in
                 let forms = record.path.orderedUnique()
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 2) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .bottom, spacing: 2) {
                         ForEach(Array(forms.enumerated()), id: \.offset) { i, key in
-                            if i > 0 { Image(systemName: "chevron.right").font(.system(size: 6)).foregroundStyle(.tertiary) }
-                            PixelSprite(data: hub.icons[key]).frame(width: 24, height: 24)
+                            if i > 0 {
+                                Image(systemName: "chevron.right").font(.system(size: 7)).foregroundStyle(.tertiary)
+                                    .padding(.bottom, 14)
+                            }
+                            PixelSprite(data: hub.icons[key])
+                                .aspectRatio(1, contentMode: .fit)
+                                .frame(maxWidth: 52)
+                                .frame(maxWidth: .infinity)
                                 .task(id: key) { _ = await hub.image(for: key) }
                         }
                     }
-                    HStack(spacing: 6) {
-                        Text(forms.last.map { t.name(catalog.species($0)) } ?? "").font(.caption.weight(.semibold))
-                        Text(record.graduatedAt, style: .date).font(.caption2).foregroundStyle(.tertiary)
+                    HStack {
+                        Text(forms.last.map { t.name(catalog.species($0)) } ?? "").font(.callout.weight(.semibold))
+                        Spacer()
+                        Text(record.graduatedAt, style: .date).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor)))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(DigimonDexView.gold.opacity(0.45)))
                 .help(forms.map { t.name(catalog.species($0)) }.joined(separator: " → "))
             }
         }
@@ -730,23 +789,33 @@ struct LineBadge: View {
     let name: String
     let progress: DigimonDex.LineProgress
     let color: Color
+    /// The line the tree shows.
+    var current = false
+    var size: CGFloat = 32
+    var showsName = true
 
+    /// A medal with a ring around it that fills as the line's Digimon are raised (step 32): no count in
+    /// words, which is under the pointer.
     var body: some View {
-        VStack(spacing: 2) {
+        let share = progress.total > 0 ? Double(progress.raised) / Double(progress.total) : 0
+        VStack(spacing: 3) {
             ZStack {
-                Circle().fill(progress.complete ? color.opacity(0.22) : Color.secondary.opacity(0.08))
+                Circle().fill(progress.complete ? color.opacity(0.22) : Color.secondary.opacity(0.06))
+                Circle().stroke(color.opacity(0.18), lineWidth: size / 12)
+                Circle().trim(from: 0, to: share).stroke(color, style: StrokeStyle(lineWidth: size / 12, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
                 Image(systemName: progress.complete ? "medal.fill" : "medal")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(progress.complete ? color : Color.secondary.opacity(0.45))
+                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .foregroundStyle(progress.complete ? color : color.opacity(0.45))
             }
-            .frame(width: 30, height: 30)
-            .overlay(Circle().strokeBorder(progress.complete ? color : Color.secondary.opacity(0.25), lineWidth: 1))
-            Text(name).font(.system(size: 9)).lineLimit(1).truncationMode(.tail)
-                .foregroundStyle(progress.complete ? .primary : .secondary)
-            Text(progress.complete ? "\(progress.total)/\(progress.total)" : "\(progress.raised)/\(progress.total)")
-                .font(.system(size: 8)).monospacedDigit().foregroundStyle(.tertiary)
+            .frame(width: size, height: size)
+            if showsName {
+                Text(name).font(.system(size: 9, weight: current ? .bold : .regular)).lineLimit(1).truncationMode(.tail)
+                    .foregroundStyle(current ? Color.accentColor : progress.complete ? .primary : .secondary)
+            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: showsName ? .infinity : nil)
         .contentShape(Rectangle())
+        .accessibilityLabel(name)
     }
 }

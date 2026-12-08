@@ -112,35 +112,39 @@ struct DigimonDexTreeView: View {
     let t: DigimonText
     @Binding var selected: String?
 
-    static let rowHeight: CGFloat = 46
     static let labelWidth: CGFloat = 40
-    static let maxStep: CGFloat = 40
+    /// Wide enough that a short line fills the popover (step 32: the tree takes the whole tab).
+    static let maxStep: CGFloat = 76
+    @State private var width: CGFloat = 280
+
+    private var side: CGFloat {
+        DigimonDexTree.nodeSize(width: width, widest: tree.rows.map(\.entries.count).max() ?? 1, maxStep: Self.maxStep)
+    }
+    /// The picture plus room for the lines between levels.
+    private var rowHeight: CGFloat { max(46, side + 24) }
 
     var body: some View {
+        let points = tree.positions(width: width, rowHeight: rowHeight, maxStep: Self.maxStep)
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(tree.rows) { row in
                     Text(t.level(row.level))
                         .font(.system(size: 9)).foregroundStyle(.secondary)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(width: Self.labelWidth, height: Self.rowHeight, alignment: .leading)
+                        .frame(width: Self.labelWidth, height: rowHeight, alignment: .leading)
                 }
             }
-            GeometryReader { geo in
-                let width = geo.size.width
-                let points = tree.positions(width: width, rowHeight: Self.rowHeight, maxStep: Self.maxStep)
-                let widest = tree.rows.map(\.entries.count).max() ?? 1
-                let side = DigimonDexTree.nodeSize(width: width, widest: widest, maxStep: Self.maxStep)
-                ZStack(alignment: .topLeading) {
-                    Canvas { context, _ in draw(context: context, points: points) }
-                    ForEach(tree.rows.flatMap(\.entries)) { entry in
-                        if let point = points[entry.id] {
-                            node(entry, side: side).position(point)
-                        }
+            ZStack(alignment: .topLeading) {
+                Canvas { context, _ in draw(context: context, points: points) }
+                ForEach(tree.rows.flatMap(\.entries)) { entry in
+                    if let point = points[entry.id] {
+                        node(entry, side: side).position(point)
                     }
                 }
             }
-            .frame(height: Self.rowHeight * CGFloat(tree.rows.count))
+            .frame(maxWidth: .infinity)
+            .frame(height: rowHeight * CGFloat(tree.rows.count))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
     }
 
@@ -155,7 +159,7 @@ struct DigimonDexTreeView: View {
             path.addCurve(to: b, control1: CGPoint(x: a.x, y: mid), control2: CGPoint(x: b.x, y: mid))
             let touchesSelected = selected != nil && (edge.from == selected || edge.to == selected)
             if edge.walked {
-                context.stroke(path, with: .color(.accentColor), lineWidth: 2.2)
+                context.stroke(path, with: .color(.accentColor), lineWidth: 2.6)
             } else if touchesSelected {
                 context.stroke(path, with: .color(.accentColor.opacity(0.6)),
                                style: StrokeStyle(lineWidth: 1.4, dash: edge.discovered ? [] : [3, 2]))

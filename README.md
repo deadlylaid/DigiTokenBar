@@ -105,7 +105,8 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   hints for hidden forms, Digimentals and the Jogress partners of merge-only forms. Search by name,
   filter and sort across all lines. Pick one for its card, which opens up as you go: met (its picture and name), raised (its
   attribute and its move on a training target), graduated (a gold frame, the first graduation and how many went through it).
-  Each line shows how many of it you have raised; raise them all, the ones met only with a friend's
+  The dex has three tabs: the tree, the badges and the album. Each line has a medal whose ring fills as
+  you raise its Digimon (the count is under the pointer); raise them all, the ones met only with a friend's
   Jogress too, for the line's badge. Graduates show as the pictures of the forms they grew through.
 - **Feed and play:** give it a piece of meat or throw it a ball with the two buttons on the popover's
   scene, or right-click the desktop pet. It eats or chases and kicks the ball, then shows hearts. No

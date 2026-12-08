@@ -130,4 +130,17 @@ final class DigimonDexTreeTests: XCTestCase {
             XCTAssertFalse(t.dexGraduations(3).isEmpty)
         }
     }
+
+    // MARK: Tabs
+
+    func testTheDexHasThreeNamedTabsThatSurviveARestart() {
+        XCTAssertEqual(DigimonDex.Section.allCases, [.tree, .badges, .album])
+        // Saved by raw value: renaming a case would forget the user's tab.
+        XCTAssertEqual(DigimonDex.Section.allCases.map(\.rawValue), ["tree", "badges", "album"])
+        for language in [AppLanguage.ko, .en] {
+            let names = DigimonDex.Section.allCases.map(DigimonText(language).dexSection)
+            XCTAssertEqual(Set(names).count, 3)
+            XCTAssertFalse(names.contains(""))
+        }
+    }
 }
