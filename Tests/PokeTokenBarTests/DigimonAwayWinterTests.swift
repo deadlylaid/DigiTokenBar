@@ -12,6 +12,14 @@ final class DigimonAwayWinterTests: XCTestCase {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
     }
 
+    /// Per-test defaults, so the time-away log of one test never reaches another.
+    private lazy var defaults: UserDefaults = {
+        let suite = "away-\(UUID())"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        return UserDefaults(suiteName: suite)!
+    }()
+    private var saveURL: URL?
+
     private func hub(_ edit: (inout DigimonState) -> Void = { _ in }) throws -> DigimonSceneHub {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("away-\(UUID())")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -19,7 +27,13 @@ final class DigimonAwayWinterTests: XCTestCase {
         edit(&s)
         let url = dir.appendingPathComponent("s.json")
         try JSONEncoder().encode(DigimonStore.Saved(digimon: s)).write(to: url)
-        return DigimonSceneHub(digimon: DigimonStore(fileURL: url, clock: { Date() }))
+        saveURL = url
+        return DigimonSceneHub(digimon: DigimonStore(fileURL: url, clock: { Date() }), defaults: defaults)
+    }
+
+    /// The app started again on the same save and the same Mac.
+    private func restarted() throws -> DigimonSceneHub {
+        DigimonSceneHub(digimon: DigimonStore(fileURL: try XCTUnwrap(saveURL), clock: { Date() }), defaults: defaults)
     }
 
     // MARK: The winter festival
@@ -160,6 +174,26 @@ final class DigimonAwayWinterTests: XCTestCase {
         h.popoverClosed()
         XCTAssertEqual(h.away?.since, now)
         XCTAssertEqual(h.away?.visitors, [])
+    }
+
+    func testTheLogSurvivesARestartAndTheTimeOffCountsAsAway() throws {
+        let h = try hub()
+        let start = day(12, 9, 9)
+        h.clock = { start }
+        h.popoverClosed()
+        h.play([.evolved(from: "agumon", to: "greymon"), .visited(species: "koromon", tier: .common, firstSeen: false)], fed: false)
+        let again = try restarted()   // an update: the app quits and opens again
+        XCTAssertEqual(again.away?.since, start, "counted from when the popover closed, not from the restart")
+        XCTAssertEqual(again.away?.evolvedTo, "greymon")
+        XCTAssertEqual(again.away?.visitors, ["koromon"])
+        again.clock = { start.addingTimeInterval(2 * 3600) }
+        XCTAssertTrue(try XCTUnwrap(again.awayStory(again.away)).contains("그레이몬으로 진화했어!"))
+        // Quit while the popover was open: nothing kept, the next run counts from its start.
+        again.register(DigimonScene(mode: .popover))
+        XCTAssertNil(defaults.data(forKey: DigimonAwayLog.defaultsKey))
+        let fresh = try restarted()
+        XCTAssertEqual(fresh.away?.visitors, [])
+        XCTAssertNil(fresh.away?.evolvedTo)
     }
 
     // MARK: The scene

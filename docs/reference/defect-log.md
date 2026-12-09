@@ -1716,3 +1716,17 @@ read_when:
 - **가드:** `UsageStoreTests.testClaudeStaysInTheMenuBarWhenItsLimitsWaitForTheUser`, `testNoMarkWhenOnlyTheUserCannotFixItOrClaudeWasNotUsed`.
   실패 이유 기록을 빼거나 모든 실패에 표시하면 실패한다.
 
+
+### 자리 비운 동안 이야기가 앱을 다시 켜면 사라짐 (v0.8.0, 2026-12-09)
+
+- **증상:** 팝오버를 닫은 뒤 진화·손님이 있었어도, 그사이 앱을 업데이트하거나 다시 켜면 다음에 팝오버를 열 때 디지몬이 "보고 싶었어!"만
+  말했다. 실제 기록(진화·도감·손님)은 저장 파일에 있어 진행 손해는 없었다.
+- **직접원인:** 이야기 수첩(`DigimonAwayLog`)을 허브 메모리에만 두었다. 저장 파일을 건드리지 않으려는 선택이었는데, 업데이트가 잦은
+  지금은 "자리를 비운 동안"에 재시작이 끼는 일이 흔하다.
+- **왜 못 걸렀나:** 테스트가 한 허브 안에서만 닫기 → 사건 → 열기를 확인했다. 앱을 다시 켜는 경우(새 허브)는 없었다. 배포 보고에 한계로
+  적었지만 사용자에게 보이는 결과(이야기가 사라짐)로 풀어 말하지 않아 그대로 나갔다.
+- **고침:** 수첩을 이 Mac 의 UserDefaults(`digimonAwayLog`)에 바뀔 때마다 적는다(저장 파일은 그대로). 다시 켜면 읽어 이어 가고, 앱이
+  꺼져 있던 시간도 자리를 비운 시간으로 센다. 팝오버가 열리면 지운다(열린 채로 끄면 다음 실행은 그 시작부터 센다).
+- **부류 스윕:** 허브의 다른 메모리 상태(`playedVisits`, `battleInPlay`, 미리 보기 꾸미기)는 한 실행 안에서만 의미가 있어 그대로 둔다.
+- **가드:** `DigimonAwayWinterTests.testTheLogSurvivesARestartAndTheTimeOffCountsAsAway`. 저장을 빼거나, 열릴 때 지우지 않거나, 다시 켤 때
+  읽지 않으면 실패한다.

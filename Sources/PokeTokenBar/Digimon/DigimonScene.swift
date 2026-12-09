@@ -129,19 +129,29 @@ final class DigimonSceneHub {
     /// came while no scene was showing plays when the next one opens.
     @ObservationIgnored private var playedVisits: Set<String> = []
     /// What happened since the popover last closed (step 33); nil while it is open. The popover tells it
-    /// when it opens after a long while.
-    @ObservationIgnored private(set) var away: DigimonAwayLog?
+    /// when it opens after a long while. Saved on every change, so a restart picks it up.
+    @ObservationIgnored private(set) var away: DigimonAwayLog? { didSet { saveAway() } }
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored var clock: () -> Date = Date.init
     /// Seasonal decorations (step 33): on unless turned off in Settings (saved per Mac).
     private(set) var seasonal = true
 
     private struct WeakScene { weak var scene: DigimonScene? }
 
-    init(digimon: DigimonStore, sprites: DigimonSpriteStore = DigimonSpriteStore()) {
+    init(digimon: DigimonStore, sprites: DigimonSpriteStore = DigimonSpriteStore(), defaults: UserDefaults = .standard) {
         self.digimon = digimon
         self.sprites = sprites
-        away = DigimonAwayLog(since: Date())
-        seasonal = UserDefaults.standard.object(forKey: DigimonSeason.decorationsKey) as? Bool ?? true
+        self.defaults = defaults
+        // The log the last run left (the popover was closed when it quit), or a new one from now.
+        away = defaults.data(forKey: DigimonAwayLog.defaultsKey).flatMap { try? JSONDecoder().decode(DigimonAwayLog.self, from: $0) }
+            ?? DigimonAwayLog(since: Date())
+        saveAway()
+        seasonal = defaults.object(forKey: DigimonSeason.decorationsKey) as? Bool ?? true
+    }
+
+    private func saveAway() {
+        if let away, let data = try? JSONEncoder().encode(away) { defaults.set(data, forKey: DigimonAwayLog.defaultsKey) }
+        else { defaults.removeObject(forKey: DigimonAwayLog.defaultsKey) }
     }
 
     /// The popover closed: start counting what happens until it opens again (step 33).

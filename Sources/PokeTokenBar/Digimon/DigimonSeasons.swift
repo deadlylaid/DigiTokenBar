@@ -52,9 +52,12 @@ enum DigimonGarden {
 }
 
 /// What happened while the popover was closed (step 33, after the idle games' "while you were away"):
-/// the Digimon tells it when the popover opens after `minimumAway`. Kept in memory only: a restart starts
-/// a new one.
-struct DigimonAwayLog: Equatable {
+/// the Digimon tells it when the popover opens after `minimumAway`. Kept per Mac (UserDefaults, not the
+/// save), so an update or a restart carries it on and the time the app was off counts as time away.
+struct DigimonAwayLog: Codable, Equatable {
+    /// UserDefaults key of the log while the popover is closed.
+    static let defaultsKey = "digimonAwayLog"
+
     static let minimumAway: TimeInterval = 3600
     /// At most this many things told (each a short line), after the greeting.
     static let maxTold = 3
