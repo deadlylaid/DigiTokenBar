@@ -115,4 +115,22 @@ final class DigimonUltimateFxTests: XCTestCase {
         XCTAssertEqual(r["storm"] as? String, "storm")
         XCTAssertEqual(r["skyblade"] as? String, "skyblade")
     }
+
+    /// Step 36: the impacts drawn for the moves the user picked stay long enough to see (an unknown one fell back to
+    /// the shape's short burst, and the ice spikes were gone in a third of a second).
+    func testThePickedSignaturesImpactsStayLongEnoughToSee() async throws {
+        let s = try await scene(stage: 6)
+        let r = try await js(s, """
+        const out = {};
+        for (const sig of ['gaiaforce', 'darkgaiaforce', 'brushbrandish', 'fenrirsword']) {
+          pet.booms = [];
+          pet.boom(100, 40, {kind: 'gaia', sig, size: 2.1, pal: SIGS[sig].pal, vx: 1, r: 4, n: 0});
+          out[sig] = pet.booms[0].life;
+        }
+        return out;
+        """)
+        for sig in ["gaiaforce", "darkgaiaforce", "brushbrandish", "fenrirsword"] {
+            XCTAssertGreaterThanOrEqual(r[sig] as? Int ?? 0, 800, sig)
+        }
+    }
 }

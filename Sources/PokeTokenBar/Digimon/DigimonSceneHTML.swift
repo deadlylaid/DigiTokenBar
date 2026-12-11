@@ -435,6 +435,21 @@ const SIGS = {
   oblivionbird: {pal: ['#ffb08a', '#5a3a6a', '#1f1a2b'], shot: 'bird', boom: 'bigburst', shake: 220},
   nightraid: {pal: ['#ff5a6a', '#6a3a5a', '#2a1a2b'], volley: [6, 45], spread: 4, shot: 'bat', scale: 1, boom: 'scatter'},
   loveserenade: {pal: ['#ffffff', '#ff9fc8', '#e0457a'], shot: 'serenade', boom: 'hearts'},
+  // Step 36: moves the user picked. Gaia Force: a great sun crackling over the head, thrown to burst in a dome.
+  gaiaforce: {pal: ['#fff6c2', '#ffb53b', '#e0452c'], charge: 'above', time: [720, 140, 440], from: 'above', shot: 'sun', r: 9, zap: true, boom: 'dome', flash: .5, shake: 320},
+  darkgaiaforce: {pal: ['#ffb08a', '#c8231a', '#2a0a0a'], charge: 'above', time: [720, 140, 440], from: 'above', shot: 'sun', r: 9, zap: true, boom: 'dome', flash: .35, shake: 320},
+  // Taomon's brush: charms written in a magic circle fly spinning and burst into ink with a red seal.
+  brushbrandish: {pal: ['#fffbe8', '#c8231a', '#1f1a2b'], charge: 'circle', time: [520, 160, 420], volley: [3, 90], spread: 6, shot: 'talisman', boom: 'ink'},
+  // A full barrage of shells; a thousand fists in a blur.
+  burstshot: {pal: ['#fff3c4', '#ffb53b', '#5b616c'], volley: [8, 45], spread: 3, shot: 'shell', r: 3.5, boom: 'bigburst', flash: .2, shake: 260},
+  thousandfist: {pal: ['#ffffff', '#c8e6ff', '#5a7ab0'], volley: [10, 30], spread: 4, shot: 'fist', boom: 'shock', shake: 160},
+  // An ice-bright great sword; spikes of ice burst up where it cuts.
+  fenrirsword: {pal: ['#ffffff', '#c7f3ff', '#3a8ad6'], charge: 'arm', time: [480, 160, 420], shot: 'greatsword', boom: 'icespikes', flash: .3},
+  // Two thick beams from the back cannons.
+  hyperinfinity: {pal: ['#fff3c4', '#ff7a2a', '#c8231a'], charge: 'arm', time: [620, 260, 420], volley: [2, 60], spread: 7, shot: 'widebeam', boom: 'bigburst', linger: true, flash: .45, shake: 300},
+  // Living missiles in a long stream (Megadramon and Gigadramon), and a great claw that tears through.
+  genocide: {pal: ['#f4ffd0', '#b0e05a', '#5a2a6a'], volley: [6, 60], spread: 5, shot: 'shell', r: 3.5, boom: 'bigburst', shake: 200},
+  eraseclaw: {pal: ['#e6ffe0', '#5ad67a', '#1a3a2a'], shot: 'darkclaw', boom: 'claw5', shake: 200},
 };
 const sigOf = s => (s && s.sig && SIGS[s.sig]) || null;
 // How a hit target reacts (step 23), from the move's element: burn (soot, smoke and embers), freeze (iced over,
@@ -445,7 +460,9 @@ const SIG_REACT = {cocytus: 'freeze', garurucannon: 'freeze', royalsaber: 'shine
                    graydalpha: 'shine', solblaster: 'burn', darknessclaw: 'gloom', nightmareraid: 'gloom',
                    megaflame: 'burn', foxfire: 'burn', meteorwing: 'burn', electroshocker: 'shock', harpoontorpedo: 'wet',
                    heavensknuckle: 'shine', onibidama: 'burn', beastking: 'burn', gigadestroyer: 'burn', shadowwing: 'burn',
-                   hammerspark: 'shock', celestialarrow: 'shine', heavensgate: 'shine', oblivionbird: 'gloom', nightraid: 'gloom'};
+                   hammerspark: 'shock', celestialarrow: 'shine', heavensgate: 'shine', oblivionbird: 'gloom', nightraid: 'gloom',
+                   gaiaforce: 'burn', darkgaiaforce: 'gloom', brushbrandish: 'gloom', burstshot: 'burn', thousandfist: 'shock',
+                   fenrirsword: 'freeze', hyperinfinity: 'burn', genocide: 'burn', eraseclaw: 'gloom'};
 const BALL_TICK = 4;   // ms: the ball game's ball moves in these steps (see ballStep)
 // The leaning's motes (step 30): vaccine blue, data green, virus purple, free grey. Its word at most every 10 min.
 const AURA = {vaccine: '#4f95ff', data: '#36c26f', virus: '#a35cff', free: '#a8a8a8'};
@@ -672,7 +689,7 @@ class Pet {
       if (G.r) r = G.r * z;
       speed = {stream: 300, orb: 210, lance: 420, star: 170, vine: 230, widebeam: 480, sword: 320, shell: 230, helixbeam: 440,
                fox: 170, sun: 100, roar: 180, greatsword: 270, darkclaw: 210, bat: 150, needle: 340, torpedo: 200, fist: 260,
-               paw: 280, wisp: 150, lion: 220, bird: 200, hammer: 220, lightarrow: 420, glint: 420, serenade: 140}[G.shot] || speed;
+               paw: 280, wisp: 150, lion: 220, bird: 200, hammer: 220, lightarrow: 420, glint: 420, serenade: 140, talisman: 190}[G.shot] || speed;
       const cnt = G.volley ? G.volley[0] : 1, k = n - (cnt - 1) / 2;
       if (G.from === 'above') { mx = x + (b.l + b.r) / 2 + f * 4; my = Math.max(r + 1, gy - h - r - 2 * z) + k * (G.spread || 0) * z; }
       else if (G.from === 'halo') {
@@ -761,7 +778,8 @@ class Pet {
       ? {y: this.ground() - (body.b - body.t) * .48, rx: (body.r - body.l) * .42, gap: (body.b - body.t) * .17} : {};
     const big = s.form === 'bomb' || isShell(s);
     const formLife = G ? {iceblock: 950, bigburst: 700, cross: 460, holy: 520, starburst: 620, shock: 400, petals: 850, stuck: 440,
-                          spiritfire: 620, sunflare: 720, claw5: 540, scatter: 620, pawprint: 520, gate: 900, hearts: 700}[G.boom]
+                          spiritfire: 620, sunflare: 720, claw5: 540, scatter: 620, pawprint: 520, gate: 900, hearts: 700,
+                          dome: 800, ink: 850, icespikes: 900}[G.boom]
       : {bullets: 220, arrow: 360, spinner: 340, bite: 400, kick: 320, tackle: 440, spin: 440, slash: 380, stab: 320,
          crescent: 560, storm: 720, skyblade: 820,
          strike: 380, blizzard: 560, pillar: 900, sound: 620, psychic: 620, nova: 700}[s.form];
@@ -1900,6 +1918,8 @@ class Pet {
       if ((G.frost || G.glitter) && Math.random() < .5) this.parts.push(Object.assign(P('#ffffff', rand(300, 520)), {x: s.ox + (s.x - s.ox) * Math.random(), y: s.oy + (s.y - s.oy) * Math.random() + rand(-3, 3) * z, vx: 0, vy: G.frost ? rand(4, 12) : rand(-10, -3)}));
     } else if (G.shot === 'star' || G.shot === 'sun' || G.shot === 'orb' || G.shot === 'fox') {
       if (Math.random() < .8) this.parts.push(Object.assign(P(s.pal[Math.floor(rand(0, 3))], rand(260, 480)), {x: s.x + back * rand(1, 6) * z, y: s.y + rand(-3, 3) * z, vx: back * rand(4, 14), vy: rand(-8, 8)}));
+    } else if (G.shot === 'talisman') {
+      if (Math.random() < .5) this.parts.push(Object.assign(P(s.pal[Math.random() < .6 ? 2 : 1], rand(220, 400)), {x: s.x + back * rand(1, 5) * z, y: s.y + rand(-3, 3) * z, vx: back * rand(2, 8), vy: rand(4, 12)}));
     } else if (G.shot === 'shell') {
       if (Math.random() < .7) this.parts.push(Object.assign(P(Math.random() < .5 ? '#d5d9df' : '#9aa0aa', rand(300, 560)), {x: s.x + back * s.r, y: s.y + rand(-1, 1) * z, vx: back * rand(3, 9), vy: rand(-6, -1), s: wpx(1.5, z)}));
     }
@@ -2019,6 +2039,23 @@ class Pet {
         }
         c.globalAlpha = .3; this.pixBall(c, x, y, r * 1.35, pal[2]); c.globalAlpha = 1;
         this.pixBall(c, x, y, r, pal[2]); this.pixBall(c, x, y, r * .75, pal[1]); this.pixBall(c, x, y, r * .45, pal[0]);
+        // Gaia Force crackles (step 36): bolts jumping off it.
+        if (G.zap) for (let k = 0; k < 6; k++) {
+          const a = k * TAU / 6 + s.t / 70, j = Math.sin(s.t / 18 + k * 2) * 2 * z;
+          this.pixLine(c, x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a + .35) * (r + 6 * z) + j, y + Math.sin(a + .35) * (r + 6 * z) - j, T, k % 2 ? pal[0] : '#fff27a');
+        }
+        return true;
+      }
+      case 'talisman': {
+        // A paper charm with a red mark, turning as it flies (step 36).
+        const turn = Math.cos(s.t / 70), Wd = Math.max(1, Math.round(4 * z * Math.abs(turn))), Hd = Math.round(7 * z);
+        c.fillStyle = pal[2]; c.fillRect(x - Wd - T, y - Hd - T, 2 * Wd + 2 * T, 2 * Hd + 2 * T);
+        c.fillStyle = pal[0]; c.fillRect(x - Wd, y - Hd, 2 * Wd, 2 * Hd);
+        if (Wd > T) {
+          c.fillStyle = pal[1];
+          c.fillRect(x - T, y - Hd + 2 * T, T, 2 * Hd - 4 * T);
+          for (let k = 0; k < 3; k++) c.fillRect(x - Wd + T, y - Hd + (3 + k * 3) * T, 2 * Wd - 2 * T, T);
+        }
         return true;
       }
       case 'roar': {
@@ -2177,6 +2214,50 @@ class Pet {
           }
           c.globalAlpha = 1;
         }
+        return true;
+      }
+      case 'dome': {
+        // Gaia Force lands (step 36): a dome of fire swells on the ground, cracks run out, then it fades.
+        const gy = this.ground(), R = (6 + 20 * Math.min(1, bp * 2.2)) * z;
+        c.globalAlpha = Math.max(0, 1 - bp * bp);
+        for (let dy = -R; dy <= 0; dy++) {
+          const w = Math.sqrt(Math.max(0, R * R - dy * dy)), yy = Math.round(gy + dy);
+          c.fillStyle = pal[2]; c.fillRect(Math.round(x - w), yy, Math.round(2 * w), 1);
+          if (w > R * .22) { c.fillStyle = pal[1]; c.fillRect(Math.round(x - w * .78), yy, Math.round(w * 1.56), 1); }
+          if (w > R * .5 && -dy < R * .62) { c.fillStyle = pal[0]; c.fillRect(Math.round(x - w * .45), yy, Math.round(w * .9), 1); }
+        }
+        c.fillStyle = pal[2];
+        for (const sgn of [-1, 1]) for (let i = 0; i < R * 1.6; i += 1) c.fillRect(Math.round(x + sgn * (R + i)), gy + (Math.floor(i / 3) % 2), T, T);
+        c.globalAlpha = 1;
+        return true;
+      }
+      case 'ink': {
+        // A blot of ink spreads with flung drops, and a red seal is stamped in its middle (step 36).
+        const g = Math.min(1, bp * 3), R = 9 * z * g;
+        c.globalAlpha = Math.max(0, 1 - bp * bp);
+        this.pixBall(c, x, y, R, pal[2]);
+        for (let k = 0; k < 8; k++) {
+          const a = k * TAU / 8 + .4, d = R * (1.1 + .5 * (k % 3) / 2) * Math.min(1, bp * 2.5);
+          this.pixBall(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, (1 + (k % 2)) * z, pal[2]);
+        }
+        if (bp > .2) { const q = Math.min(1, (bp - .2) * 4), S0 = Math.round(4 * z * q); c.fillStyle = pal[1]; c.fillRect(x - S0, y - S0, 2 * S0, 2 * S0); c.fillStyle = pal[0]; if (S0 > 2 * T) { c.fillRect(x - T, y - S0 + T, T, 2 * S0 - 2 * T); c.fillRect(x - S0 + T, y - T, 2 * S0 - 2 * T, T); } }
+        c.globalAlpha = 1;
+        return true;
+      }
+      case 'icespikes': {
+        // Spikes of ice burst up from the ground in a fan where the sword cut, then shatter (step 36).
+        const gy = this.ground(), up = Math.min(1, bp * 3.5);
+        c.globalAlpha = bp > .75 ? (1 - bp) / .25 : 1;
+        [[-12, 9], [-6, 15], [0, 20], [6, 14], [12, 8]].forEach(([dx, h]) => {
+          const H = Math.round(h * z * up), bx = Math.round(x + dx * z), half = Math.max(1, Math.round(2.4 * z));
+          for (let i = 0; i < H; i++) {
+            const w = Math.max(0, Math.round(half * (1 - i / Math.max(1, H)))), yy = gy - i;
+            c.fillStyle = pal[2]; c.fillRect(bx - w - T, yy, 2 * w + 2 * T, 1);
+            c.fillStyle = pal[1]; c.fillRect(bx - w, yy, 2 * w, 1);
+            c.fillStyle = pal[0]; c.fillRect(bx - Math.round(w * .3), yy, T, 1);
+          }
+        });
+        c.globalAlpha = 1;
         return true;
       }
       case 'bigburst': case 'sunflare': {

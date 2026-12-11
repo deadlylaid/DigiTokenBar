@@ -303,7 +303,10 @@ MOVE_SIGNATURES = ("cocytus", "garurucannon", "royalsaber", "sevenheavens", "sta
                    # Step 23: famous Adults' and Perfects' moves.
                    "megaflame", "foxfire", "meteorwing", "electroshocker", "needlespray", "harpoontorpedo", "heavensknuckle",
                    "catpunch", "onibidama", "beastking", "gigadestroyer", "kaisernail", "shadowwing", "flowercannon",
-                   "hammerspark", "celestialarrow", "heavensgate", "oblivionbird", "nightraid", "loveserenade")
+                   "hammerspark", "celestialarrow", "heavensgate", "oblivionbird", "nightraid", "loveserenade",
+                   # Step 36: moves the user picked to stand out.
+                   "gaiaforce", "darkgaiaforce", "brushbrandish", "burstshot", "thousandfist", "fenrirsword",
+                   "hyperinfinity", "genocide", "eraseclaw")
 
 
 # The most entries in one array literal of the generated catalog. The compiler type-checks an array literal

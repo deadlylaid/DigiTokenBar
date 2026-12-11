@@ -23,7 +23,8 @@
   "wargreymon": {
    "ko": "가이아 포스",
    "en": "Gaia Force",
-   "kind": "gaia"
+   "kind": "gaia",
+   "sig": "gaiaforce"
   },
   "gabumon": {
    "ko": "쁘띠 파이어",
@@ -1029,12 +1030,14 @@
    "ko": "제노사이드 어택",
    "en": "Genocide Attack",
    "kind": "missile",
+   "sig": "genocide",
    "koSpecies": "메가드라몬"
   },
   "gigadramon": {
    "ko": "제노사이드 기어",
    "en": "Genocide Gear",
    "kind": "missile",
+   "sig": "genocide",
    "koSpecies": "기가드라몬"
   },
   "grademon": {
@@ -1065,6 +1068,7 @@
    "en": "Hyper Infinity Cannon",
    "kind": "beam",
    "form": "cannon",
+   "sig": "hyperinfinity",
    "koSpecies": "카오스드라몬"
   },
   "gundramon": {
@@ -1573,6 +1577,7 @@
    "en": "Dark Gaia Force",
    "kind": "gaia",
    "tint": "dark",
+   "sig": "darkgaiaforce",
    "koSpecies": "블랙워그레이몬"
   },
   "gaioumon": {
@@ -1680,6 +1685,7 @@
    "en": "Burst Shot",
    "kind": "missile",
    "form": "bullets",
+   "sig": "burstshot",
    "koSpecies": "세인트가르고몬"
   },
   "cherubimonvirtue": {
@@ -1887,6 +1893,7 @@
    "ko": "범필섬",
    "en": "Buddhist Brush Brandish",
    "kind": "gaia",
+   "sig": "brushbrandish",
    "koSpecies": "도사몬"
   },
   "doumon": {
@@ -2421,6 +2428,7 @@
    "ko": "펜릴 소드",
    "en": "Fenrir Sword",
    "kind": "ice",
+   "sig": "fenrirsword",
    "koSpecies": "발키리몬"
   },
   "holydramon": {
@@ -2708,6 +2716,7 @@
    "ko": "이레이즈 클로",
    "en": "Erase Claw",
    "kind": "wave",
+   "sig": "eraseclaw",
    "koSpecies": "사이버드라몬"
   },
   "justimonblitzarm": {
@@ -2817,6 +2826,7 @@
    "kind": "melee",
    "form": "punch",
    "vary": "combo",
+   "sig": "thousandfist",
    "koSpecies": "메르크리몬"
   },
   "pyonmon": {
