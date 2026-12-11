@@ -405,6 +405,8 @@ struct DigimonDexView: View {
                     } else if section == .badges {
                         badges
                     } else if section == .album {
+                        keepsakeShelf
+                        Divider()
                         graduates
                     } else if let line = shownLine {
                         let rows = DigimonDex.rows(for: line, state: digimon.state, catalog: catalog, rules: digimon.engine.rules)
@@ -634,6 +636,10 @@ struct DigimonDexView: View {
             if entry.sighted {
                 Text(t.metAsVisitor).font(.caption).foregroundStyle(.secondary)
             }
+            // A regular visitor (step 34): hearts for its visits and the keepsakes it left.
+            if let visits = digimon.state.luck?.friends[entry.id], visits > 0 {
+                friendship(entry.id, visits: visits)
+            }
             // What a graduation leaves (step 32): the first one and how many went through this form.
             if tier == .graduated, let record = DigimonDexRecord.of(entry.id, graduates: digimon.state.graduates) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -679,6 +685,58 @@ struct DigimonDexView: View {
     }
 
     static let gold = Color(red: 0.86, green: 0.66, blue: 0.13)
+
+    private func friendship(_ key: String, visits: Int) -> some View {
+        let gifts = (digimon.state.luck?.keepsakes ?? []).filter { $0.from == key }
+        return HStack(spacing: 6) {
+            Text(t.friendshipTitle).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 1) {
+                ForEach(0..<LuckRules.friendHearts, id: \.self) { i in
+                    Image(systemName: i < visits ? "heart.fill" : "heart")
+                        .font(.system(size: 9))
+                        .foregroundStyle(i < visits ? Color.pink : Color.secondary.opacity(0.4))
+                }
+            }
+            .help(t.friendshipHelp(visits))
+            ForEach(Array(gifts.enumerated()), id: \.offset) { _, gift in
+                keepsakeIcon(gift, size: 11)
+            }
+        }
+    }
+
+    private func keepsakeIcon(_ gift: DigimonKeepsake, size: CGFloat) -> some View {
+        let kind = gift.known
+        return Image(systemName: kind?.symbol ?? "gift.fill")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(kind?.color ?? .secondary)
+            .help(t.keepsakeHelp(t.keepsakeName(kind), from: t.name(catalog.species(gift.from)), visit: gift.visit))
+    }
+
+    /// The album's shelf of keepsakes (step 34), newest first.
+    @ViewBuilder
+    private var keepsakeShelf: some View {
+        let gifts = Array((digimon.state.luck?.keepsakes ?? []).reversed())
+        VStack(alignment: .leading, spacing: 6) {
+            Text(t.keepsakesTitle).font(.caption).foregroundStyle(.secondary).help(t.keepsakesHint)
+            if gifts.isEmpty {
+                Text(t.keepsakesHint).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 8) {
+                    ForEach(Array(gifts.enumerated()), id: \.offset) { _, gift in
+                        VStack(spacing: 3) {
+                            keepsakeIcon(gift, size: 18)
+                                .frame(width: 34, height: 34)
+                                .background(Circle().fill((gift.known?.color ?? .secondary).opacity(0.14)))
+                            Text(t.keepsakeName(gift.known)).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(t.name(catalog.species(gift.from))).font(.system(size: 8)).foregroundStyle(.tertiary).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+    }
 
     /// Met · Raised · Graduated, lit up to where the user is with this Digimon (step 32).
     private func tierSteps(_ tier: DigimonDexTier) -> some View {

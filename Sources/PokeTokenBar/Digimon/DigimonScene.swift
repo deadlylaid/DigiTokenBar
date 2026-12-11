@@ -364,13 +364,16 @@ final class DigimonSceneHub {
         // The holiday's special visitor greets with the day (step 33).
         let now = clock()
         let holidayGuest = DigimonSeason.bringsVisitor(now) && digimon.visitorsToday.contains { $0.species == species && $0.special }
-        let greet = holidayGuest ? DigimonSeason.holiday(now).map(t.holidayGreeting) ?? t.visitorGreeting(name, firstSeen: firstSeen)
-                                 : t.visitorGreeting(name, firstSeen: firstSeen)
+        // A regular greets by how often it has come, and leaves its keepsake on the third and fifth visit (step 34).
+        let today = digimon.visitorsToday.last { $0.species == species }
+        let regular = t.visitorGreeting(name, firstSeen: firstSeen, visit: today?.visitNumber ?? 0)
+        let greet = holidayGuest ? DigimonSeason.holiday(now).map(t.holidayGreeting) ?? regular : regular
+        let keepsake = today?.keepsake.map { DigimonKeepsake.Kind(rawValue: $0) }
         scenes.forEach {
             $0.sprite(key: species, dataURI: Self.dataURI(data))
             $0.command(["type": "visit", "visitor": species, "tier": tier.rawValue, "fresh": firstSeen,
-                        "greet": greet, "gift": gift,
-                        "giftText": t.giftCallout])
+                        "greet": greet, "gift": gift || keepsake != nil,
+                        "giftText": keepsake.map { t.keepsakeCallout($0) } ?? t.giftCallout])
         }
     }
 

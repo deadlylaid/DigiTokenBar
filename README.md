@@ -96,6 +96,9 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   comes out on Christmas Eve and Day, and Christmas Day and New Year's Day bring a special visitor (Settings can turn
   the decorations off). The ground grows grass, flowers, pebbles, a bush and butterflies as you raise more Digimon,
   and every completed line plants a flower in its egg color.
+- **Regular visitors:** a visitor that comes again greets you differently ("is back!", "again!", "Our regular"),
+  its dex card fills with hearts, and on its third and fifth visit it leaves a keepsake (a little bell, a star shard,
+  a crescent stone…). Keepsakes gather on a shelf at the top of the dex's album tab.
 - **Scene:** the Digimon walks, sleeps and attacks bugs with its signature move. Big bugs take
   three hits. It looks sick while a usage limit is full and sleepy late at night. Now and then it
   washes up, cooks and eats, climbs a little wall, naps with a nose bubble, kicks a ball around, or

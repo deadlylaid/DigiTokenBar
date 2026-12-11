@@ -40,6 +40,10 @@ struct DigimonVisit: Codable, Sendable, Equatable {
     var points = 0
     /// Set on arrival: the Digimental fragment it left (`EvolutionEngine.visitGift`), if any.
     var gift: Digimental?
+    /// Set on arrival (step 34): which visit of this Digimon it is (1 = the first), and the keepsake it
+    /// left on its third or fifth (`DigimonKeepsake.Kind` raw value).
+    var visitNumber = 0
+    var keepsake: String?
 
     init(species: String, tier: VisitorTier, at: Date, arrived: Bool = false, special: Bool = false,
          firstSeen: Bool = false, points: Int = 0, gift: Digimental? = nil) {
@@ -53,7 +57,7 @@ struct DigimonVisit: Codable, Sendable, Equatable {
         self.gift = gift
     }
 
-    private enum CodingKeys: String, CodingKey { case species, tier, at, arrived, special, firstSeen, points, gift }
+    private enum CodingKeys: String, CodingKey { case species, tier, at, arrived, special, firstSeen, points, gift, visitNumber, keepsake }
 
     /// A tier from a newer version reads as common instead of failing the whole save.
     init(from decoder: Decoder) throws {
@@ -67,6 +71,8 @@ struct DigimonVisit: Codable, Sendable, Equatable {
         points = try c.decodeIfPresent(Int.self, forKey: .points) ?? 0
         // A kind from a newer version reads as no gift (the fragment itself is in the bag).
         gift = (try? c.decodeIfPresent(Digimental.self, forKey: .gift)) ?? nil
+        visitNumber = try c.decodeIfPresent(Int.self, forKey: .visitNumber) ?? 0
+        keepsake = try c.decodeIfPresent(String.self, forKey: .keepsake)
     }
 }
 
@@ -90,11 +96,16 @@ struct LuckBook: Codable, Sendable, Equatable {
     var cares = 0
     var patPoints = 0
     var carePoints = 0
+    /// Regular visitors (step 34): how many times each Digimon has come by (over all days), and the
+    /// keepsakes they left.
+    var friends: [String: Int] = [:]
+    var keepsakes: [DigimonKeepsake] = []
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
         case day, fortune, visits, stamps, stampDay, cardsCompleted, surprise, touchDay, pats, cares, patPoints, carePoints
+        case friends, keepsakes
     }
 
     /// Every field may be missing, and a fortune from a newer version reads as a clear day.
@@ -112,10 +123,15 @@ struct LuckBook: Codable, Sendable, Equatable {
         cares = try c.decodeIfPresent(Int.self, forKey: .cares) ?? 0
         patPoints = try c.decodeIfPresent(Int.self, forKey: .patPoints) ?? 0
         carePoints = try c.decodeIfPresent(Int.self, forKey: .carePoints) ?? 0
+        friends = try c.decodeIfPresent([String: Int].self, forKey: .friends) ?? [:]
+        keepsakes = try c.decodeIfPresent([DigimonKeepsake].self, forKey: .keepsakes) ?? []
     }
 }
 
 enum LuckRules {
+    /// The visits that leave a keepsake (step 34), and the most hearts a regular shows.
+    static let keepsakeVisits: Set<Int> = [3, 5]
+    static let friendHearts = 5
     /// Stamps for a full card.
     static let stampCard = 7
     static let fortunes: [(DigimonFortune, Int)] = [(.clear, 35), (.bugSwarm, 20), (.fighting, 20), (.busy, 15), (.meteor, 10)]
@@ -198,6 +214,15 @@ extension EvolutionEngine {
         for i in book.visits.indices where !book.visits[i].arrived && book.visits[i].at <= now {
             let species = book.visits[i].species
             let firstSeen = !state.dex.contains(species) && !sightings.contains(species)
+            // Regulars (step 34): one met as a visitor before this was counted came once already.
+            let visit = (book.friends[species] ?? (sightings.contains(species) ? 1 : 0)) + 1
+            book.friends[species] = visit
+            book.visits[i].visitNumber = visit
+            if LuckRules.keepsakeVisits.contains(visit) {
+                let kind = DigimonKeepsake.Kind.of(species, visit: visit)
+                book.visits[i].keepsake = kind.rawValue
+                book.keepsakes.append(DigimonKeepsake(kind: kind.rawValue, from: species, visit: visit, day: day))
+            }
             let points = surprisePoints(species, partner: state.partner.level, firstSeen: firstSeen)
             book.visits[i].arrived = true
             book.visits[i].firstSeen = firstSeen
