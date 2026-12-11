@@ -255,11 +255,11 @@ final class DigimonSceneBattleTests: XCTestCase {
             for (const st of [3, 6]) {
               const s = pet.shotFrom(kind, pet.x, pet.bb(), 1, S.line, 0, 0, 0, null, st);
               s.ox = W * .45; s.x = W * .72; s.t = 120;
-              pet.shots = [s]; pet.booms = [];
+              pet.shots = [s]; pet.booms = []; pet.rings = [];   // an Ultimate's shockwave rings (step 35) stay out of the next one
               (out.shot[kind] = out.shot[kind] || []).push(paint());
               pet.shots = []; pet.boom(s.x, s.y, s); pet.booms.forEach(b => b.t = (b.life || 320) * .3);
               (out.boom[kind] = out.boom[kind] || []).push(paint());
-              pet.booms = [];
+              pet.booms = []; pet.rings = [];
             }
           }
           out.foeFire = pet.shotFrom('fire', pet.x, pet.bb(), 1, '', 0, 0, 0, null, 6).r;

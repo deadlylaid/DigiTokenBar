@@ -363,7 +363,16 @@ const TIMING = {fire: [240, 100, 360], missile: [260, 100, 380], gaia: [560, 120
                 poop: [260, 120, 380]};
 // Finer forms of the four crowded shapes (`form` in the move data). A form keeps its shape's timing and
 // rules (a missed melee form is gone, a claw form flies on) and draws its own projectile, impact and pose.
-const FORMS = {melee: ['punch', 'kick', 'tackle', 'bite', 'spin'], claw: ['slash', 'stab'], fire: ['breath', 'tornado', 'meteor'],
+// Step 35: an Ultimate's sword or claw move takes a grander form of its own shape: a slash flies as a huge
+// crescent wave, a thrust becomes a giant sword falling from the sky, a plain claw a storm of rapid cuts.
+const ULT_CLAW = {slash: 'crescent', stab: 'skyblade', claw: 'storm'};
+const upForm = (kind, form, stage, sig) => (!sig && kind === 'claw' && stage >= 6) ? ULT_CLAW[form || 'claw'] || form : form;
+// Step 35: the layers a Perfect (1) or an Ultimate (2) adds to any move: a charge-up before it (ms), afterimages
+// on the way, and a shockwave (rings, a flash, a shake, debris) on the hit.
+const fxTier = z => z >= 2.1 ? 2 : z >= 1.7 ? 1 : 0;
+const k0 = d => d.kind;
+const POWER_UP = [0, 260, 520];
+const FORMS = {melee: ['punch', 'kick', 'tackle', 'bite', 'spin'], claw: ['slash', 'stab', 'crescent', 'skyblade', 'storm'], fire: ['breath', 'tornado', 'meteor'],
                missile: ['bullets', 'bomb', 'cannon', 'arrow', 'spinner'], electric: ['strike', 'orb', 'chain'],
                ice: ['shard', 'blizzard', 'pillar'], beam: ['laser', 'cannon', 'multi'], wave: ['sound', 'psychic', 'roar'],
                gaia: ['orbs', 'nova']};
@@ -584,7 +593,7 @@ class Pet {
     if (this.bug && !this.bug.dead) this.facing = (this.bug.x + 5) < (this.x + 32) ? -1 : 1;
     const atk = moveOf(this.key);
     this.callout = {text: atk.name + '!', t: 0, life: 1500};
-    this.enter('attack', {kind: atk.kind, name: atk.name, form: atk.form, sig: SIGS[atk.sig] ? atk.sig : null, vary: atk.vary});
+    this.enter('attack', {kind: atk.kind, name: atk.name, form: upForm(atk.kind, atk.form, S.stage, SIGS[atk.sig] ? atk.sig : null), sig: SIGS[atk.sig] ? atk.sig : null, vary: atk.vary});
   }
   // One move's projectile from a Digimon at x (box b, facing f, lifted by lift). Bug attacks and
   // battles both use it, so a move looks the same everywhere.
@@ -618,6 +627,7 @@ class Pet {
     if (kind === 'poop') { my = gy - h * .6; speed = 120; r = 4 * z; pal = PAL.poop; }
     if (kind === 'quake') { mx = x + (b.l + b.r) / 2 + f * (b.r - b.l) * .45; my = gy - 2 + lift; speed = 170; r = 5 * z; pal = PAL.quake; }
     // A form starts, flies and measures its own way (only a form of this shape counts).
+    form = upForm(kind, form, stage, sig && SIGS[sig] ? sig : null);
     if (!(form && FORMS[kind] && FORMS[kind].includes(form))) form = null;
     if (form === 'bullets') { my = gy - h * (.52 - (n % 3) * .04); speed = 330; r = 1.5 * z; }
     else if (form === 'bomb') { my = gy - h * .7; speed = 120; r = 3.5 * z; }
@@ -631,6 +641,9 @@ class Pet {
     else if (form === 'spin') { my = gy - h * .5; speed = 240; r = 6 * z; }
     else if (form === 'slash') { my = gy - h * .5; speed = 230; r = 7 * z; }
     else if (form === 'stab') { my = gy - h * .55; speed = 380; r = 3 * z; }
+    else if (form === 'crescent') { my = gy - h * .5; speed = 250; r = 10 * z; }
+    else if (form === 'storm') { my = gy - h * .5; speed = 320; r = 6 * z; }
+    else if (form === 'skyblade') { my = 4 * z; speed = 240; r = 5 * z; }
     // Step 23: electric, ice, beam, wave, gaia and more fire forms.
     else if (form === 'strike') { my = 6 * z; speed = 300; r = 3 * z; }
     else if (form === 'orb') { speed = 180; r = 4 * z; }
@@ -725,6 +738,7 @@ class Pet {
     s.vy = dy / T - 4 * H / T;
   }
   boom(x, y, s) {
+    this.impactLayers(x, y, s);
     if (s.kind === 'gaia') this.flash = Math.max(this.flash, .45);
     if (s.kind === 'electric' || s.kind === 'light') this.flash = Math.max(this.flash, .22);
     if (s.kind === 'quake') this.shake = 260;
@@ -749,6 +763,7 @@ class Pet {
     const formLife = G ? {iceblock: 950, bigburst: 700, cross: 460, holy: 520, starburst: 620, shock: 400, petals: 850, stuck: 440,
                           spiritfire: 620, sunflare: 720, claw5: 540, scatter: 620, pawprint: 520, gate: 900, hearts: 700}[G.boom]
       : {bullets: 220, arrow: 360, spinner: 340, bite: 400, kick: 320, tackle: 440, spin: 440, slash: 380, stab: 320,
+         crescent: 560, storm: 720, skyblade: 820,
          strike: 380, blizzard: 560, pillar: 900, sound: 620, psychic: 620, nova: 700}[s.form];
     this.booms.push(Object.assign({x, y, t: 0, r: s.r * (s.kind === 'gaia' ? 1.3 : 1), pal: s.pal, kind: s.kind, form: s.form, sig: s.sig, n: s.n, tilt: s.tilt || 0,
                                    dir: Math.sign(s.vx) || 1,
@@ -756,6 +771,59 @@ class Pet {
                                    size: (s.size || 1) * (big ? 1.25 : 1)}, coil));
     const z = s.size || 1, n = Math.round((s.form === 'bullets' ? 4 : 12) * z);
     if (!['gas', 'wave', 'wind', 'heart', 'swarm'].includes(s.kind)) for (let i = 0; i < n; i++) { const a = TAU * i / n, sp = rand(20, 55) * z; this.parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 8, t: 0, life: rand(300, 600), c: s.pal[i % 3], s: Math.random() < .4 ? wpx(2, z) : wpx(1, z)}); }
+  }
+  // Step 35: a Perfect's hit sends out a shockwave ring; an Ultimate's two, with a flash, a shake and debris
+  // thrown up. Once per move (the first of a volley or a burst; never per bullet).
+  impactLayers(x, y, s) {
+    const tier = fxTier(s.size || 1);
+    if (!tier || (s.n || 0) > 0 || s.form === 'bullets' || s.form === 'shard') return;
+    const c = s.pal[1], c0 = s.pal[0];
+    this.rings.push({x, y, t: 0, life: 380, c, R: 16, w: 1.5});
+    if (tier < 2) return;
+    this.rings.push({x, y, t: -110, life: 520, c: c0, R: 34, w: 2});
+    this.flash = Math.max(this.flash, .32);
+    this.shake = Math.max(this.shake || 0, 220);
+    for (let i = 0; i < 16; i++) {
+      const a = rand(Math.PI * 1.05, Math.PI * 1.95), sp = rand(40, 95);
+      this.parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rand(420, 720), c: i % 3 ? c : '#ffffff', s: i % 4 ? 1 : 2});
+    }
+  }
+  // Step 35: a Perfect or an Ultimate gathers itself before a move (`POWER_UP` ms): specks in the move's colors
+  // drawn in, the ground lit under it (`drawPowerUp`), a small crouch.
+  powerUp(p, d) {
+    this.sy = 1 - .07 * p; this.sx = 1 + .035 * p;
+    const tier = d.tier, gap = tier > 1 ? 24 : 50;
+    d.pacc = (d.pacc || 0) + 16;
+    if (d.pacc < gap) return;
+    d.pacc = 0;
+    const b = this.bb(), cx = this.x + (b.l + b.r) / 2, cy = this.ground() - (b.b - b.t) * .55, a = rand(0, TAU), r = rand(22, 34) * (tier > 1 ? 1.2 : 1);
+    this.parts.push({x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * .8, vx: -Math.cos(a) * r * 1.7, vy: -Math.sin(a) * r * 1.4 - 16,
+                     t: 0, life: 520, c: d.puPal[Math.random() < .5 ? 1 : 2], s: tier > 1 ? 2 : (Math.random() < .3 ? 2 : 1)});
+    if (tier > 1 && Math.random() < .5) {
+      // Light rising from the ground around it.
+      this.parts.push({x: cx + rand(-16, 16), y: this.ground() - 1, vx: 0, vy: -rand(40, 70), t: 0, life: rand(300, 480), c: d.puPal[0], s: 1});
+    }
+  }
+  // Behind the pet: a pulsing glow round its body and a lit patch of ground; in front of it, near the end, a
+  // star of light where the move will leave.
+  drawPowerUp(c, cx, gy) {
+    const d = this.d, p = Math.min(1, this.t / d.pu), big = d.tier > 1, pulse = .8 + .2 * Math.sin(this.t / 35);
+    const b = this.bb(), h = b.b - b.t, cy = gy - this.y - h * .5, RB = (big ? .95 : .75) * Math.max(h, b.r - b.l) * (.7 + .3 * p);
+    const halo = c.createRadialGradient(cx, cy, RB * .3, cx, cy, RB);
+    halo.addColorStop(0, d.puPal[2]); halo.addColorStop(.6, d.puPal[2]); halo.addColorStop(1, 'rgba(255,255,255,0)');
+    c.globalAlpha = (big ? .5 : .3) * p * pulse; c.fillStyle = halo;
+    c.beginPath(); c.arc(cx, cy, RB, 0, TAU); c.fill();
+    const R = (big ? 30 : 18) * (.6 + .4 * p), g = c.createRadialGradient(cx, gy, 0, cx, gy, R);
+    g.addColorStop(0, d.puPal[0]); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.globalAlpha = (big ? .8 : .5) * p * pulse; c.fillStyle = g;
+    c.beginPath(); c.ellipse(cx, gy, R, R * .3, 0, 0, TAU); c.fill();
+    if (p > .6) {
+      const q = (p - .6) / .4, fx = Math.round(this.facing < 0 ? this.x + b.l : this.x + b.r), fy = Math.round(gy - this.y - h * .6), L = Math.round((big ? 9 : 6) * q);
+      c.globalAlpha = q;
+      c.fillStyle = d.puPal[1]; c.fillRect(fx - L, fy, 2 * L + 1, 1); c.fillRect(fx, fy - L, 1, 2 * L + 1);
+      c.fillStyle = '#ffffff'; c.fillRect(fx - 1, fy - 1, 3, 3);
+    }
+    c.globalAlpha = 1;
   }
   // Now and then a big bug: twice the size, slower, takes three hits and counts as three.
   spawnBug() {
@@ -1065,7 +1133,7 @@ class Pet {
         const atk = moveOf(this.key);
         F.pending = {hit: !!r.hit};
         this.callout = {text: atk.name + '!', t: 0, life: 800};
-        this.enter('attack', {kind: atk.kind, name: atk.name, form: atk.form, sig: SIGS[atk.sig] ? atk.sig : null, vary: atk.vary});
+        this.enter('attack', {kind: atk.kind, name: atk.name, form: upForm(atk.kind, atk.form, S.stage, SIGS[atk.sig] ? atk.sig : null), sig: SIGS[atk.sig] ? atk.sig : null, vary: atk.vary});
       } else {
         const fb = assets[F.foe].bb, mb = this.bb();
         const fm = moveOf(F.foe);
@@ -1244,6 +1312,9 @@ class Pet {
       if (fm === 'kick') { this.sy = 1 - .12 * p; this.lean = -f * 1.5 * p; return true; }
       if (fm === 'stab') { this.lean = -f * 2.5 * p; this.sx = 1 + .04 * p; return true; }
       if (fm === 'bite') { this.lean = -f * 1.5 * p; this.sy = 1 + .05 * p; return true; }
+      if (fm === 'crescent') { this.lean = -f * 3.5 * p; this.sy = 1 - .08 * p; this.sx = 1 + .06 * p; return true; }
+      if (fm === 'skyblade') { this.sy = 1 + .09 * p; this.sx = 1 - .04 * p; this.y = 2.5 * p; return true; }
+      if (fm === 'storm') { this.lean = -f * 2 * p; this.sx = 1 + .05 * p; return true; }
       return false;
     }
     if (fm === 'tackle') {
@@ -1257,6 +1328,9 @@ class Pet {
     if (fm === 'bite') { this.lean = f * (-1.5 + 10 * p); this.sy = 1.05 - .1 * p; return true; }
     if (fm === 'stab') { this.lean = f * (-2.5 + 11 * Math.sin(Math.PI / 2 * p)); this.sx = 1.06; return true; }
     if (fm === 'slash') { this.lean = f * (-1.2 + 8 * p); this.sx = 1.1; this.sy = .95; return true; }
+    if (fm === 'crescent') { this.lean = f * (-3.5 + 14 * p); this.sx = 1.12; this.sy = .93; return true; }
+    if (fm === 'skyblade') { this.y = 2.5 * (1 - p); this.sy = 1.09 - .14 * p; this.lean = f * 3 * p; return true; }
+    if (fm === 'storm') { this.lean = f * (3 + 5 * Math.sin(Math.PI * 4 * p)); this.sx = 1.08; this.sy = .96; return true; }
     return false;
   }
   // Each form's own trail while it flies.
@@ -1265,7 +1339,9 @@ class Pet {
     if (s.form === 'bomb' && Math.random() < .7) this.parts.push({x: s.x + rand(-1, 1), y: s.y - s.r - 1, vx: rand(-8, 8), vy: rand(-18, -6), t: 0, life: rand(150, 260), c: Math.random() < .5 ? '#ffd84a' : '#ff7a2a', s: 1});
     if (isShell(s) && Math.random() < .6) this.parts.push({x: s.x + back * s.r, y: s.y + rand(-1, 1) * z, vx: back * rand(3, 9), vy: rand(-6, -1), t: 0, life: rand(300, 520), c: Math.random() < .5 ? '#d5d9df' : '#9aa0aa', s: wpx(1.5, z)});
     if (s.form === 'breath') for (let i = 0; i < Math.ceil(z); i++) if (Math.random() < .7) this.parts.push({x: s.x + rand(-2, 2) * z, y: s.y + rand(-s.r, s.r) * .6, vx: s.vx * .06, vy: rand(-22, -8), t: 0, life: rand(180, 320), c: s.pal[Math.random() < .5 ? 0 : 1], s: wpx(1, z)});
-    if (s.form === 'spin' || s.form === 'slash') if (Math.random() < .4) this.parts.push({x: s.x + back * s.r * .6, y: s.y + rand(-s.r, s.r) * .6, vx: back * rand(4, 12), vy: rand(-6, 6), t: 0, life: rand(160, 280), c: s.pal[0], s: wpx(1, z)});
+    if (s.form === 'crescent') for (let i = 0; i < 2; i++) this.parts.push({x: s.x + back * s.r * .4, y: s.y + rand(-s.r, s.r) * .9, vx: back * rand(8, 20), vy: rand(-8, 8), t: 0, life: rand(200, 340), c: s.pal[i ? 1 : 0], s: wpx(1, z)});
+    if (s.form === 'skyblade' && Math.random() < .8) this.parts.push({x: s.x - Math.sign(s.vx) * rand(2, 8) * z, y: s.y - rand(2, 10) * z, vx: 0, vy: -rand(4, 14), t: 0, life: rand(200, 360), c: Math.random() < .5 ? '#ffffff' : s.pal[0], s: 1});
+    if (s.form === 'spin' || s.form === 'slash' || s.form === 'storm') if (Math.random() < .4) this.parts.push({x: s.x + back * s.r * .6, y: s.y + rand(-s.r, s.r) * .6, vx: back * rand(4, 12), vy: rand(-6, 6), t: 0, life: rand(160, 280), c: s.pal[0], s: wpx(1, z)});
   }
   // A flame (or frost, or holy fire) stream from the mouth, widening and flickering toward its tip.
   drawStream(c, s, z) {
@@ -1525,6 +1601,36 @@ class Pet {
       }
       return true;
     }
+    if (s.form === 'crescent' || s.form === 'storm') {
+      // A huge crescent wave with two fading afterimages behind it (step 35); a storm's is smaller, doubled.
+      const R = s.r + 2 * z, TT = wpx(s.form === 'crescent' ? 4 : 3, z), copies = s.form === 'crescent' ? [[0, 1], [7, .4], [14, .18]] : [[0, 1], [5, .5]];
+      for (const [off, al] of copies.reverse()) {
+        c.globalAlpha = al;
+        for (const tilt of s.form === 'storm' ? [-.35, .35] : [0]) for (let a = -1.25; a <= 1.25; a += .05 / z) {
+          const w = Math.max(1, Math.round(TT * (1 - Math.abs(a) / 1.3)));
+          const px = Math.round(x - dir * off * z + dir * Math.cos(a + tilt) * R * .5), py = Math.round(y + Math.sin(a + tilt) * R);
+          c.fillStyle = s.pal[2]; c.fillRect(px - (dir < 0 ? w : 0) - dir * T, py, w + T, T);
+          c.fillStyle = off ? s.pal[1] : s.pal[0]; c.fillRect(px - (dir < 0 ? w - 1 : 0), py, w, T);
+        }
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (s.form === 'skyblade') {
+      // A giant sword falling point first along its path, a crossguard and a hilt (step 35).
+      const sp = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / sp, uy = s.vy / sp, nx = -uy, ny = ux, L = Math.round(22 * z);
+      for (let i = 0; i < L; i++) {
+        const k = i / L, w = Math.max(1, Math.round(2.2 * z * Math.min(1, k * 4))), px = x - ux * i, py = y - uy * i;
+        for (let j = -w; j <= w; j++) {
+          c.fillStyle = Math.abs(j) === w ? s.pal[2] : j === 0 ? '#ffffff' : s.pal[0];
+          c.fillRect(Math.round(px + nx * j * .5), Math.round(py + ny * j * .5), T, T);
+        }
+      }
+      const gx = x - ux * L, gyy = y - uy * L, G = Math.round(6 * z);
+      for (let j = -G; j <= G; j++) { c.fillStyle = '#c9a227'; c.fillRect(Math.round(gx + nx * j * .5), Math.round(gyy + ny * j * .5), T, T); }
+      for (let i = 1; i < Math.round(6 * z); i++) { c.fillStyle = i % 2 ? '#6b4a2a' : '#8a6238'; c.fillRect(Math.round(gx - ux * i), Math.round(gyy - uy * i), T, T); }
+      return true;
+    }
     if (s.form === 'stab') {
       // A thin thrust streak with a sharp tip.
       const L = Math.round(14 * z);
@@ -1686,6 +1792,54 @@ class Pet {
         c.fillStyle = i < 9 ? b.pal[1] : b.pal[2];
         c.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr * .8), T, T);
       }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'crescent') {
+      // Two long cuts crossing in an X over the target, opening fast (step 35).
+      const L = 17 * z * Math.min(1, bp * 3.5), TT = wpx(3, z);
+      c.globalAlpha = fade;
+      for (const sg of [1, -1]) for (let i = -L; i <= L; i += .5) {
+        const px = Math.round(x + dir * i), py = Math.round(y - sg * i), w = Math.max(1, Math.round(TT * (1 - Math.abs(i) / (L + 1))));
+        c.fillStyle = b.pal[2]; c.fillRect(px - 2, py, w + 4, 1);
+        c.fillStyle = b.pal[1]; c.fillRect(px - 1, py, w + 2, 1);
+        c.fillStyle = sg > 0 ? '#ffffff' : b.pal[0]; c.fillRect(px, py, w, 1);
+      }
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'storm') {
+      // Five quick cuts at different angles, one after another (step 35).
+      const angles = [.9, -.7, .2, -1.2, .55], TT = wpx(3, z);
+      angles.forEach((ang, i) => {
+        const start = i * .12, q = (bp - start) / .45;
+        if (q <= 0 || q >= 1) return;
+        const L = 13 * z * Math.min(1, q * 4), ox = ((i % 3) - 1) * 3 * z, oy = ((i % 2) * 2 - 1) * 2 * z;
+        c.globalAlpha = 1 - q * q;
+        for (let k = -L; k <= L; k += .5) {
+          const px = Math.round(x + ox + Math.cos(ang) * k * dir), py = Math.round(y + oy + Math.sin(ang) * k), w = Math.max(1, Math.round(TT * (1 - Math.abs(k) / (L + 1))));
+          c.fillStyle = b.pal[2]; c.fillRect(px - 2, py, w + 4, 1);
+          c.fillStyle = b.pal[1]; c.fillRect(px - 1, py, w + 2, 1);
+          c.fillStyle = '#ffffff'; c.fillRect(px, py, w, 1);
+        }
+      });
+      c.globalAlpha = 1;
+      return true;
+    }
+    if (b.form === 'skyblade') {
+      // The sword stands in the ground where it fell, in a column of light, then fades (step 35).
+      const gy = this.ground(), L = Math.round(20 * z), sink = Math.round(4 * z), top = gy + sink - L;
+      c.globalAlpha = (1 - bp) * .45;
+      c.fillStyle = b.pal[0]; c.fillRect(x - Math.round(3 * z), 0, Math.round(6 * z), gy);
+      c.globalAlpha = bp > .7 ? (1 - bp) / .3 : 1;
+      for (let yy = top; yy < gy; yy++) {
+        const w = Math.max(1, Math.round(2.2 * z * Math.min(1, (yy - top) / (L * .25) + .2)));
+        c.fillStyle = b.pal[2]; c.fillRect(x - w, yy, 2 * w + 1, 1);
+        c.fillStyle = b.pal[0]; c.fillRect(x - w + 1, yy, Math.max(1, 2 * w - 1), 1);
+        c.fillStyle = '#ffffff'; c.fillRect(x, yy, 1, 1);
+      }
+      c.fillStyle = '#c9a227'; c.fillRect(x - Math.round(6 * z), top, Math.round(12 * z) + 1, wpx(1, z));
+      c.fillStyle = '#6b4a2a'; c.fillRect(x - wpx(1, z), top - Math.round(5 * z), wpx(2, z), Math.round(5 * z));
       c.globalAlpha = 1;
       return true;
     }
@@ -2709,6 +2863,11 @@ class Pet {
       if (s.g) s.vy += s.g * dt / 1000;   // a thrown shot falls
       s.t += dt; s.x += s.vx * dt / 1000; s.y += s.vy * dt / 1000;
       const back = -Math.sign(s.vx);
+      // Step 35: an Ultimate's shot leaves afterimage sparks in its colors.
+      if ((s.size || 1) >= 2.1 && !SOFT.includes(s.kind) && s.form !== 'bullets' && Math.random() < .45) {
+        this.parts.push({x: s.x + back * rand(0, s.r), y: s.y + rand(-s.r, s.r) * .5, vx: back * rand(6, 18), vy: rand(-10, 4), t: 0,
+                         life: rand(180, 320), c: s.pal[Math.random() < .5 ? 0 : 1], s: 1});
+      }
       if (s.sig) {
         this.sigTrail(s, back);
       } else if (s.form) {
@@ -2816,7 +2975,17 @@ class Pet {
         break;
       case 'alert': idleBreath(); if (this.t >= 550) this.attack(); break;
       case 'attack': {
-        const t = this.t, f = this.facing, k = d.kind, [w, s1, rc] = (d.sig && SIGS[d.sig].time) || TIMING[k] || TIMING.fire, t1 = w, t2 = w + s1;
+        if (d.pu === undefined) {
+          // Step 35: a Perfect or an Ultimate gathers itself first (a signature has its own charge).
+          d.tier = d.sig ? 0 : fxTier(sizeOf(S.stage));
+          d.pu = POWER_UP[d.tier];
+          if (d.pu) {
+            const mv = moveOf(this.key);
+            d.puPal = this.shotFrom(k0(d), this.x, this.bb(), this.facing, S.line, 0, 0, 0, mv.tint, S.stage, d.form, null, null).pal;
+          }
+        }
+        if (this.t < d.pu) { this.powerUp(this.t / d.pu, d); break; }
+        const t = this.t - d.pu, f = this.facing, k = d.kind, [w, s1, rc] = (d.sig && SIGS[d.sig].time) || TIMING[k] || TIMING.fire, t1 = w, t2 = w + s1;
         const fm = d.form;
         if (t < t1 && fm && this.formPose(fm, 'charge', t / w, f)) {
           // the form's own wind-up
@@ -3008,6 +3177,7 @@ class Pet {
     if (evolving) { A = assets[this.d.show ? this.d.to : this.d.from] || A; img = A.sil[(dark && !desk) ? 1 : 0]; }
     const bb = A.bb, gy = this.ground(), cx = this.x + (bb.l + bb.r) / 2 + this.lean, hgt = bb.b - bb.t;
     if (this.stars.length) this.drawStars(c, dark);
+    if (this.state === 'attack' && this.d.pu && this.t < this.d.pu) this.drawPowerUp(c, cx, gy);
     // The desktop pet can leave its prop in storage (a per-Mac setting); the popover still shows it.
     if (S.prop && PROPS[S.prop] && !(desk && S.propOnDesk === false)) drawProp(c, S.prop, this.propX(), gy, dark, desk, performance.now());
 
@@ -3410,9 +3580,10 @@ class Pet {
     // Nothing else speaks over an evolution (step 30).
     if (this.callout && this.state !== 'evolve') this.drawCallout(c, cx, gy - this.y - hgt, dark);
     for (const g of this.rings) {
+      if (g.t < 0) continue;   // a ring that starts a little later (step 35)
       const p = g.t / g.life;
-      c.globalAlpha = 1 - p; c.strokeStyle = g.c; c.lineWidth = 1.5;
-      c.beginPath(); c.arc(g.x, g.y, 6 + 54 * p, 0, Math.PI * 2); c.stroke();
+      c.globalAlpha = 1 - p; c.strokeStyle = g.c; c.lineWidth = g.w || 1.5;
+      c.beginPath(); c.arc(g.x, g.y, 6 + (g.R || 54) * p, 0, Math.PI * 2); c.stroke();
     }
     c.globalAlpha = 1;
     if (this.banner) this.drawBanner(c, W, dark);

@@ -43,6 +43,7 @@ PokeTokenBar를 바탕으로 디지몬판을 만드는 작업의 날짜별 기�
 | [step32-dex-tree.md](step32-dex-tree.md) | 도감을 진화 계통도로, 만남·키움·졸업만큼 열리는 카드 |
 | [step33-away-winter-garden.md](step33-away-winter-garden.md) | 자리 비운 동안 이야기, 겨울 축제, 모을수록 바뀌는 풍경 |
 | [step34-regulars.md](step34-regulars.md) | 단골 손님의 하트와 세·다섯 번째 방문 기념품 |
+| [step35-ultimate-moves.md](step35-ultimate-moves.md) | 완전체·궁극체 필살기의 기 모으기·충격파, 궁극체 칼 기술 세분화 |
 | [step30-character-first.md](step30-character-first.md) | 숫자보다 디지몬: 상태 보기(숫자는 따로 여는 카드로), 성향을 디지몬으로, 진화를 큰 순간으로 |
 | [step29-home-tidy.md](step29-home-tidy.md) | 홈 화면 정리: 같은 정보 빼기·설명은 마우스로·성향은 접기, 손님 등급과 "처음 봐요"를 도트 아이콘으로 |
 | [step28-touch-surprise.md](step28-touch-surprise.md) | 만지면 놀라는 디지몬: 쓰다듬기 10%(하루 1점), 먹이·공 30%(합쳐 하루 3점) |
@@ -629,6 +630,11 @@ PokeTokenBar를 바탕으로 디지몬판을 만드는 작업의 날짜별 기�
 
 - 같은 손님이 다시 올수록 인사가 바뀌고 도감 카드에 하트가 쌓인다. 세·다섯 번째 방문에 기념품을 두고 가고, 앨범 탭 맨 위 선반에 모인다.
   자세한 내용은 `step34-regulars.md`.
+
+### 2026-12-11: 높은 단계일수록 화려한 필살기 (35단계)
+
+- 완전체·궁극체 기술에 기 모으기, 잔상, 충격파를 더하고, 궁극체의 칼 기술을 초승달 참격파·하늘의 거대한 검·연속 베기로 바꿨다.
+  자세한 내용은 `step35-ultimate-moves.md`.
 
 ## 다음에 할 일
 

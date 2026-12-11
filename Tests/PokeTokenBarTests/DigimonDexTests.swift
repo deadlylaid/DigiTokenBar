@@ -74,6 +74,9 @@ final class DigimonDexTests: XCTestCase {
             XCTAssertTrue(forms[String(m.output.2)]?.contains(String(m.output.3)) == true, "\(m.output.1): \(m.output.3) is no form of \(m.output.2)")
             used.insert(String(m.output.3))
         }
+        // An Ultimate's grander sword and claw forms (step 35) are given by the scene, not the data.
+        let grander = try XCTUnwrap(page.firstMatch(of: /const ULT_CLAW = \{([^}]*)\}/)?.output.1)
+        for m in grander.matches(of: /'(\w+)'/) { used.insert(String(m.output.1)) }
         XCTAssertEqual(used, forms.values.reduce(into: Set<String>()) { $0.formUnion($1) }, "every form is drawn for some move")
         // A signature is one the scene draws (SIGS), and every one is some move's.
         let drawn = Set(page.matches(of: /\n  (\w+): \{pal: \[/).map { String($0.output.1) })

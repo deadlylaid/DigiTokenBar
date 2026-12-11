@@ -78,14 +78,14 @@ final class DigimonSceneSignatureTests: XCTestCase {
               const shoot = (m, sig, st) => {
                 const s = pet.shotFrom(m.kind, pet.x, pet.bb(), 1, S.line, 0, 0, 0, null, st, m.form, sig);
                 s.ox = W * .4; s.x = W * .72; s.t = 120;
-                pet.shots = [s]; pet.booms = [];
+                pet.shots = [s]; pet.booms = []; pet.rings = [];
                 const shot = paint();
                 // The same shot in the same colors without its signature: its own drawing must be what shows.
                 const own = s.sig; s.sig = null; const bare = paint(); s.sig = own;
                 pet.shots = []; pet.boom(s.x, s.y, s); pet.booms.forEach(b => b.t = (b.life || 320) * .3);
                 const boom = paint();
                 pet.booms.forEach(b => b.sig = null); const bareBoom = paint();
-                pet.booms = [];
+                pet.booms = []; pet.rings = [];
                 return {shot, boom, ownShot: shot.sig !== bare.sig, ownBoom: boom.sig !== bareBoom.sig};
               };
               const out = {};

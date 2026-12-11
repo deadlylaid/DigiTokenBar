@@ -50,7 +50,7 @@ final class DigimonSceneMoveFormTests: XCTestCase {
     func testEveryFormDrawsItsOwnLookAndGrowsWithTheStage() async throws {
         try await scene { scene in
             let all = try await forms(scene)
-            XCTAssertEqual(all.count, 29)
+            XCTAssertEqual(all.count, 32)   // step 35 added an Ultimate's crescent, skyblade and storm
             let seen = try await json(scene, """
             (() => {
               const W = pet.worldW, rnd = Math.random, cw = pet.cv.width;
@@ -75,11 +75,11 @@ final class DigimonSceneMoveFormTests: XCTestCase {
               const shoot = (kind, form, st) => {
                 const s = pet.shotFrom(kind, pet.x, pet.bb(), 1, S.line, 0, 0, 0, null, st, form);
                 s.ox = W * .45; s.x = W * .72; s.t = 120;
-                pet.shots = [s]; pet.booms = [];
+                pet.shots = [s]; pet.booms = []; pet.rings = [];   // an Ultimate's shockwave rings (step 35) stay out of the next one
                 const shot = paint();
                 pet.shots = []; pet.boom(s.x, s.y, s); pet.booms.forEach(b => b.t = (b.life || 320) * .3);
                 const boom = paint();
-                pet.booms = [];
+                pet.booms = []; pet.rings = [];
                 return {shot, boom, form: s.form};
               };
               const out = {};

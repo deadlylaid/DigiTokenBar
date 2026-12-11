@@ -106,7 +106,9 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   charge, a sword cut, a thrust, a flame breath, rapid fire, a bomb, an arrow and more) and colors; some
   strike in a quick combo or a cross. Forty famous moves (twenty Ultimates', twenty Adults' and Perfects')
   have effects of their own, from the charge to the hit, and the one hit reacts to the element: it
-  burns, freezes, crackles, gets drenched and more.
+  burns, freezes, crackles, gets drenched and more. A Perfect and an Ultimate gather themselves before a move and
+  send out a shockwave on the hit; an Ultimate's sword moves fly as a huge crescent, fall from the sky as a giant
+  sword or cut in a storm of slashes.
 - **Dex:** every line as an evolution tree: the levels top to bottom, the evolutions as lines, the routes your
   Digimon walked in bold and the branches never taken as faint lines to silhouettes. Digimon you have raised
   are shown; the rest are silhouettes, with
