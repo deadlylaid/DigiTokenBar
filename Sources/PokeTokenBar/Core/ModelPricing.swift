@@ -52,6 +52,8 @@ enum ModelPricing {
         // Haiku 5.5 for prompts up to 100,000 tokens; over that every rate is 5× (`longContextMultipliers`).
         "claude-haiku-5-5":           .perMillion(0.1, 0.5, 0.125, 0.01),
         "gpt-6-astra":                .perMillion(10, 50, 12.5, 1),
+        // Checked 2026-12-13 (model page and Standard table): $8 in, $0.40 cached, $40 out; 30-min cache write $10.
+        "gpt-6.3-astra":              .perMillion(8, 40, 10, 0.4),
         // GPT-6 Sol variants and Luna rates checked 2026-09-30 against the official API pricing page above.
         "gpt-6-sol":                  .perMillion(2, 10, 2.5, 0.2),
         "gpt-6.1-sol":                .perMillion(2, 10, 2.5, 0.1),
@@ -130,7 +132,7 @@ enum ModelPricing {
     /// Long-context pricing per request: a prompt (input + cache reads + cache writes) over the
     /// model's threshold pays `input`× on every input bucket and `output`× on output.
     static func longContextMultipliers(_ key: String, prompt: Double) -> (input: Double, output: Double) {
-        let gpt272k: Set<String> = ["gpt-6-astra", "gpt-6-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna",
+        let gpt272k: Set<String> = ["gpt-6-astra", "gpt-6.3-astra", "gpt-6-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna",
                                     "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5", "gpt-5.4"]
         if gpt272k.contains(key), prompt > 272_000 { return (2, 1.5) }
         if key == "gemini-2.5-pro", prompt > 200_000 { return (2, 1.5) }
