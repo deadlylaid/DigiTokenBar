@@ -701,6 +701,10 @@ struct DigimonDexView: View {
             ForEach(Array(gifts.enumerated()), id: \.offset) { _, gift in
                 keepsakeIcon(gift, size: 11)
             }
+            // Crowns for a huge or a tiny one met (step 37).
+            ForEach(VisitorSize.allCases.filter { (digimon.state.luck?.crowns[key] ?? []).contains($0.rawValue) }, id: \.self) { size in
+                CrownIcon(size: size, point: 10).help(t.crownHelp(size))
+            }
         }
     }
 

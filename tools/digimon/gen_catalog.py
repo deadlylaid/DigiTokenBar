@@ -306,7 +306,9 @@ MOVE_SIGNATURES = ("cocytus", "garurucannon", "royalsaber", "sevenheavens", "sta
                    "hammerspark", "celestialarrow", "heavensgate", "oblivionbird", "nightraid", "loveserenade",
                    # Step 36: moves the user picked to stand out.
                    "gaiaforce", "darkgaiaforce", "brushbrandish", "burstshot", "thousandfist", "fenrirsword",
-                   "hyperinfinity", "genocide", "eraseclaw")
+                   "hyperinfinity", "genocide", "eraseclaw",
+                   # Step 37: five more the user picked.
+                   "arcticblizzard", "gaiatornado", "darkroar", "atomicray", "coronasanctions")
 
 
 # The most entries in one array literal of the generated catalog. The compiler type-checks an array literal

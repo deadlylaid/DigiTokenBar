@@ -44,6 +44,8 @@ struct DigimonVisit: Codable, Sendable, Equatable {
     /// left on its third or fifth (`DigimonKeepsake.Kind` raw value).
     var visitNumber = 0
     var keepsake: String?
+    /// Set on arrival (step 37, after Monster Hunter's crowns): now and then a visitor is huge or tiny.
+    var size: VisitorSize?
 
     init(species: String, tier: VisitorTier, at: Date, arrived: Bool = false, special: Bool = false,
          firstSeen: Bool = false, points: Int = 0, gift: Digimental? = nil) {
@@ -57,7 +59,7 @@ struct DigimonVisit: Codable, Sendable, Equatable {
         self.gift = gift
     }
 
-    private enum CodingKeys: String, CodingKey { case species, tier, at, arrived, special, firstSeen, points, gift, visitNumber, keepsake }
+    private enum CodingKeys: String, CodingKey { case species, tier, at, arrived, special, firstSeen, points, gift, visitNumber, keepsake, size }
 
     /// A tier from a newer version reads as common instead of failing the whole save.
     init(from decoder: Decoder) throws {
@@ -73,6 +75,7 @@ struct DigimonVisit: Codable, Sendable, Equatable {
         gift = (try? c.decodeIfPresent(Digimental.self, forKey: .gift)) ?? nil
         visitNumber = try c.decodeIfPresent(Int.self, forKey: .visitNumber) ?? 0
         keepsake = try c.decodeIfPresent(String.self, forKey: .keepsake)
+        size = (try? c.decodeIfPresent(VisitorSize.self, forKey: .size)) ?? nil   // a size from a newer version reads as none
     }
 }
 
@@ -100,12 +103,14 @@ struct LuckBook: Codable, Sendable, Equatable {
     /// keepsakes they left.
     var friends: [String: Int] = [:]
     var keepsakes: [DigimonKeepsake] = []
+    /// Crowned visitors (step 37): the sizes met per Digimon ("giant", "tiny").
+    var crowns: [String: [String]] = [:]
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
         case day, fortune, visits, stamps, stampDay, cardsCompleted, surprise, touchDay, pats, cares, patPoints, carePoints
-        case friends, keepsakes
+        case friends, keepsakes, crowns
     }
 
     /// Every field may be missing, and a fortune from a newer version reads as a clear day.
@@ -125,10 +130,22 @@ struct LuckBook: Codable, Sendable, Equatable {
         carePoints = try c.decodeIfPresent(Int.self, forKey: .carePoints) ?? 0
         friends = try c.decodeIfPresent([String: Int].self, forKey: .friends) ?? [:]
         keepsakes = try c.decodeIfPresent([DigimonKeepsake].self, forKey: .keepsakes) ?? []
+        crowns = try c.decodeIfPresent([String: [String]].self, forKey: .crowns) ?? [:]
     }
 }
 
+/// A crowned visitor's size (step 37).
+enum VisitorSize: String, Codable, Sendable, CaseIterable {
+    case giant, tiny
+
+    /// How big it is drawn in the scene.
+    var scale: Double { self == .giant ? 1.5 : 0.6 }
+}
+
 enum LuckRules {
+    /// Percent of arriving visitors that are huge, and that are tiny (step 37).
+    static let giantPercent: UInt64 = 4
+    static let tinyPercent: UInt64 = 4
     /// The visits that leave a keepsake (step 34), and the most hearts a regular shows.
     static let keepsakeVisits: Set<Int> = [3, 5]
     static let friendHearts = 5
@@ -218,6 +235,11 @@ extension EvolutionEngine {
             let visit = (book.friends[species] ?? (sightings.contains(species) ? 1 : 0)) + 1
             book.friends[species] = visit
             book.visits[i].visitNumber = visit
+            // Now and then huge or tiny (step 37): a crown on its dex card.
+            if let size = visitorSize(state, species: species, day: day) {
+                book.visits[i].size = size
+                if !(book.crowns[species] ?? []).contains(size.rawValue) { book.crowns[species, default: []].append(size.rawValue) }
+            }
             if LuckRules.keepsakeVisits.contains(visit) {
                 let kind = DigimonKeepsake.Kind.of(species, visit: visit)
                 book.visits[i].keepsake = kind.rawValue
@@ -237,6 +259,15 @@ extension EvolutionEngine {
         state.luck = book
         if sightings != (state.sightings ?? []) { state.sightings = sightings }
         return events
+    }
+
+    /// Whether this visitor is huge or tiny today (step 37), the same on every Mac for the player, day and visitor.
+    func visitorSize(_ state: DigimonState, species: String, day: String) -> VisitorSize? {
+        var rng = SeededGenerator(seed: DigimonBattle.fnv1a("crown|\(state.playerID ?? "")|\(day)|\(species)"))
+        let roll = rng.next() % 100
+        if roll < LuckRules.giantPercent { return .giant }
+        if roll < LuckRules.giantPercent + LuckRules.tinyPercent { return .tiny }
+        return nil
     }
 
     /// Surprise points for a visitor (user's rules): `surpriseStage` when it stands at a higher stage

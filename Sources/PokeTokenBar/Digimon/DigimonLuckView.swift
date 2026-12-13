@@ -134,6 +134,9 @@ struct DigimonTodayView: View {
             if visit.firstSeen {
                 PixelIcon(rows: VisitorBadgeArt.new).help(t.firstSeenBadge).accessibilityLabel(t.firstSeenBadge)
             }
+            if let size = visit.size {
+                CrownIcon(size: size, point: 9).help(t.crownHelp(size)).accessibilityLabel(t.crownHelp(size))
+            }
             Spacer(minLength: 0)
             if visit.points > 0 {
                 Text("+\(visit.points)").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).monospacedDigit()

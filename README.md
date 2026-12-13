@@ -98,13 +98,14 @@ and you replace the app with the one in the new `DigiTokenBar.zip`. Your Digimon
   and every completed line plants a flower in its egg color.
 - **Regular visitors:** a visitor that comes again greets you differently ("is back!", "again!", "Our regular"),
   its dex card fills with hearts, and on its third and fifth visit it leaves a keepsake (a little bell, a star shard,
-  a crescent stone…). Keepsakes gather on a shelf at the top of the dex's album tab.
+  a crescent stone…). Keepsakes gather on a shelf at the top of the dex's album tab. Now and then a visitor is huge or
+  tiny, with a gold or silver crown kept on its dex card.
 - **Scene:** the Digimon walks, sleeps and attacks bugs with its signature move. Big bugs take
   three hits. It looks sick while a usage limit is full and sleepy late at night. Now and then it
   washes up, cooks and eats, climbs a little wall, naps with a nose bubble, kicks a ball around, or
   types on a tiny laptop while your coding agent works. Each move has its own shape (a punch, a kick, a
   charge, a sword cut, a thrust, a flame breath, rapid fire, a bomb, an arrow and more) and colors; some
-  strike in a quick combo or a cross. Forty-nine famous moves (twenty-six Ultimates', twenty-three Adults' and Perfects')
+  strike in a quick combo or a cross. Fifty-four famous moves (thirty-one Ultimates', twenty-three Adults' and Perfects')
   have effects of their own, from the charge to the hit, and the one hit reacts to the element: it
   burns, freezes, crackles, gets drenched and more. A Perfect and an Ultimate gather themselves before a move and
   send out a shockwave on the hit; an Ultimate's sword moves fly as a huge crescent, fall from the sky as a giant

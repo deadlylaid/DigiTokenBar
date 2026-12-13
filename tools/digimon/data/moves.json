@@ -938,6 +938,7 @@
    "ko": "아토믹 ･ 레이",
    "en": "Atomic Ray",
    "kind": "beam",
+   "sig": "atomicray",
    "koSpecies": "하이안드로몬"
   },
   "rasenmonfurymode": {
@@ -2199,6 +2200,7 @@
    "en": "Arctic Blizzard",
    "kind": "ice",
    "form": "blizzard",
+   "sig": "arcticblizzard",
    "koSpecies": "바이킹몬"
   },
   "gigaseadramon": {
@@ -2658,6 +2660,7 @@
    "kind": "melee",
    "form": "tackle",
    "tint": "heat",
+   "sig": "coronasanctions",
    "koSpecies": "마르스몬"
   },
   "cannondramon": {
@@ -3072,6 +3075,7 @@
    "en": "Dark Roar",
    "kind": "fire",
    "tint": "dark",
+   "sig": "darkroar",
    "koSpecies": "다크드라몬"
   },
   "yukimibotamon": {
@@ -3768,6 +3772,7 @@
    "ko": "가이아 토네이도",
    "en": "Gaia Tornado",
    "kind": "wind",
+   "sig": "gaiatornado",
    "koSpecies": "에이션트그레이몬"
   },
   "susanoomon": {

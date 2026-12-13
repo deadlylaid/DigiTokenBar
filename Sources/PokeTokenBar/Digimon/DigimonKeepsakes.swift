@@ -101,4 +101,31 @@ extension DigimonText {
     var keepsakesHint: String {
         ko ? "같은 손님이 세 번째와 다섯 번째로 올 때 기념품을 두고 가요." : "A visitor leaves a keepsake on its third and fifth visit."
     }
+
+    // Crowned visitors (step 37).
+    func crownedGreeting(_ name: String, _ size: VisitorSize) -> String {
+        switch size {
+        case .giant: return ko ? "엄청 큰 \(name)\(Self.hasFinalConsonant(name) ? "이다" : "다")!" : "A huge \(name)!"
+        case .tiny: return ko ? "조그만 \(name)\(Self.hasFinalConsonant(name) ? "이다" : "다")!" : "A tiny \(name)!"
+        }
+    }
+    func crownHelp(_ size: VisitorSize) -> String {
+        switch size {
+        case .giant: return ko ? "엄청 큰 개체를 만났어요 (금 왕관)" : "Met a huge one (gold crown)"
+        case .tiny: return ko ? "아주 작은 개체를 만났어요 (은 왕관)" : "Met a tiny one (silver crown)"
+        }
+    }
+}
+
+/// A gold (huge) or silver (tiny) crown (step 37).
+@MainActor
+struct CrownIcon: View {
+    let size: VisitorSize
+    var point: CGFloat = 10
+
+    var body: some View {
+        Image(systemName: "crown.fill")
+            .font(.system(size: point, weight: .semibold))
+            .foregroundStyle(size == .giant ? Color(red: 0.9, green: 0.68, blue: 0.12) : Color(red: 0.62, green: 0.66, blue: 0.72))
+    }
 }

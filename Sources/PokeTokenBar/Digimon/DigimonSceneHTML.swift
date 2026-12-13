@@ -450,6 +450,13 @@ const SIGS = {
   // Living missiles in a long stream (Megadramon and Gigadramon), and a great claw that tears through.
   genocide: {pal: ['#f4ffd0', '#b0e05a', '#5a2a6a'], volley: [6, 60], spread: 5, shot: 'shell', r: 3.5, boom: 'bigburst', shake: 200},
   eraseclaw: {pal: ['#e6ffe0', '#5ad67a', '#1a3a2a'], shot: 'darkclaw', boom: 'claw5', shake: 200},
+  // Step 37: five more. Ice orbs raining from the sky that shut the target in ice; a tornado wrapped in fire running
+  // along the ground; a dark roar of rings; a spiral atomic beam; five burning fists.
+  arcticblizzard: {pal: ['#ffffff', '#c7f3ff', '#59b4ff'], from: 'above', volley: [6, 50], spread: 5, shot: 'orb', r: 3, boom: 'iceblock', flash: .2},
+  gaiatornado: {pal: ['#fff6c2', '#ff9a2a', '#c8231a'], time: [460, 200, 420], shot: 'firetornado', r: 8, boom: 'bigburst', flash: .3, shake: 260},
+  darkroar: {pal: ['#c9a6ff', '#5a2a8a', '#1a0a2a'], time: [400, 220, 420], shot: 'roar', boom: 'shock', shake: 340},
+  atomicray: {pal: ['#ffffff', '#bff3ff', '#2a9ad6'], charge: 'arm', time: [520, 240, 420], shot: 'helixbeam', boom: 'shock', linger: true, flash: .3},
+  coronasanctions: {pal: ['#fff6c2', '#ffb53b', '#e0452c'], volley: [5, 45], spread: 4, shot: 'fist', boom: 'bigburst', flash: .2, shake: 200},
 };
 const sigOf = s => (s && s.sig && SIGS[s.sig]) || null;
 // How a hit target reacts (step 23), from the move's element: burn (soot, smoke and embers), freeze (iced over,
@@ -462,7 +469,8 @@ const SIG_REACT = {cocytus: 'freeze', garurucannon: 'freeze', royalsaber: 'shine
                    heavensknuckle: 'shine', onibidama: 'burn', beastking: 'burn', gigadestroyer: 'burn', shadowwing: 'burn',
                    hammerspark: 'shock', celestialarrow: 'shine', heavensgate: 'shine', oblivionbird: 'gloom', nightraid: 'gloom',
                    gaiaforce: 'burn', darkgaiaforce: 'gloom', brushbrandish: 'gloom', burstshot: 'burn', thousandfist: 'shock',
-                   fenrirsword: 'freeze', hyperinfinity: 'burn', genocide: 'burn', eraseclaw: 'gloom'};
+                   fenrirsword: 'freeze', hyperinfinity: 'burn', genocide: 'burn', eraseclaw: 'gloom',
+                   arcticblizzard: 'freeze', gaiatornado: 'burn', darkroar: 'gloom', atomicray: 'shock', coronasanctions: 'burn'};
 const BALL_TICK = 4;   // ms: the ball game's ball moves in these steps (see ballStep)
 // The leaning's motes (step 30): vaccine blue, data green, virus purple, free grey. Its word at most every 10 min.
 const AURA = {vaccine: '#4f95ff', data: '#36c26f', virus: '#a35cff', free: '#a8a8a8'};
@@ -689,7 +697,7 @@ class Pet {
       if (G.r) r = G.r * z;
       speed = {stream: 300, orb: 210, lance: 420, star: 170, vine: 230, widebeam: 480, sword: 320, shell: 230, helixbeam: 440,
                fox: 170, sun: 100, roar: 180, greatsword: 270, darkclaw: 210, bat: 150, needle: 340, torpedo: 200, fist: 260,
-               paw: 280, wisp: 150, lion: 220, bird: 200, hammer: 220, lightarrow: 420, glint: 420, serenade: 140, talisman: 190}[G.shot] || speed;
+               paw: 280, wisp: 150, lion: 220, bird: 200, hammer: 220, lightarrow: 420, glint: 420, serenade: 140, talisman: 190, firetornado: 140}[G.shot] || speed;
       const cnt = G.volley ? G.volley[0] : 1, k = n - (cnt - 1) / 2;
       if (G.from === 'above') { mx = x + (b.l + b.r) / 2 + f * 4; my = Math.max(r + 1, gy - h - r - 2 * z) + k * (G.spread || 0) * z; }
       else if (G.from === 'halo') {
@@ -1254,11 +1262,15 @@ class Pet {
       const c = this.guests.shift(), A = assets[c.visitor];
       if (!A) return;
       const W = this.worldW, b = this.bb(), gb = A.bb, fromRight = this.x + (b.l + b.r) / 2 < W / 2;
-      const x0 = fromRight ? W + 2 - gb.l : -gb.r - 2;
-      const stop = fromRight ? Math.min(W - gb.r - 4, this.x + b.r + 12 - gb.l) : Math.max(4 - gb.l, this.x + b.l - 12 - gb.r);
+      // A huge or a tiny visitor (step 37) keeps its distance by its drawn width.
+      const sc = c.scale || 1, extra = (gb.r - gb.l) * (sc - 1) / 2;
+      const x0 = fromRight ? W + 2 - gb.l + extra : -gb.r - 2 - extra;
+      const stop = fromRight ? Math.min(W - gb.r - 4 - extra, this.x + b.r + 12 - gb.l + extra) : Math.max(4 - gb.l + extra, this.x + b.l - 12 - gb.r - extra);
       // A rare visitor or one never seen before arrives in a sparkle.
       this.guest = {key: c.visitor, greet: c.greet || '', rare: (!!c.tier && c.tier !== 'common') || !!c.fresh, x: x0, x0, to: stop,
-                    dir: fromRight ? -1 : 1, t: 0, phase: 'in', alpha: 0, y: 0, gift: !!c.gift, giftText: c.giftText || ''};
+                    dir: fromRight ? -1 : 1, t: 0, phase: 'in', alpha: 0, y: 0, gift: !!c.gift, giftText: c.giftText || '',
+                    sc, crown: c.size || null};
+      if (c.size) this.guest.rare = true;   // a crowned one arrives in a sparkle too
       return;
     }
     const G = this.guest, speed = 30;
@@ -1306,10 +1318,17 @@ class Pet {
     const bb = A.bb, cx = G.x + (bb.l + bb.r) / 2;
     c.globalAlpha = G.alpha;
     c.fillStyle = this.desk ? 'rgba(0,0,0,.22)' : (dark ? 'rgba(0,0,0,.35)' : 'rgba(60,50,30,.13)');
-    c.beginPath(); c.ellipse(cx, gy + .5, (bb.r - bb.l) * .39, this.desk ? 2 : 2.4, 0, 0, TAU); c.fill();
-    c.save(); c.translate(cx, gy - G.y); c.scale(G.dir === 1 ? -1 : 1, 1);
+    const sc = G.sc || 1;
+    c.beginPath(); c.ellipse(cx, gy + .5, (bb.r - bb.l) * .39 * sc, (this.desk ? 2 : 2.4) * Math.min(1.3, sc), 0, 0, TAU); c.fill();
+    c.save(); c.translate(cx, gy - G.y); c.scale((G.dir === 1 ? -1 : 1) * sc, sc);
     c.drawImage(A.img, -(bb.l + bb.r) / 2, -bb.b, 64, 64);
     c.restore();
+    if (G.crown) {
+      // A gold crown over a huge one, a silver one over a tiny one (step 37).
+      const top = Math.round(gy - G.y - (bb.b - bb.t) * sc - 6), x = Math.round(cx) - 3;
+      const rows = ['#..#..#', '#######', '#.###.#', '#######'], col = G.crown === 'giant' ? ['#ffd84a', '#c9971a'] : ['#e6eaf0', '#8a94a3'];
+      rows.forEach((row, r) => [...row].forEach((v, k) => { if (v === '#') { c.fillStyle = r === 0 || r === 3 ? col[1] : col[0]; c.fillRect(x + k, top + r, 1, 1); } }));
+    }
     c.globalAlpha = 1;
   }
   // Shooting stars on a meteor shower (the popover's sky only; the desk pet stays plain).
@@ -1918,6 +1937,9 @@ class Pet {
       if ((G.frost || G.glitter) && Math.random() < .5) this.parts.push(Object.assign(P('#ffffff', rand(300, 520)), {x: s.ox + (s.x - s.ox) * Math.random(), y: s.oy + (s.y - s.oy) * Math.random() + rand(-3, 3) * z, vx: 0, vy: G.frost ? rand(4, 12) : rand(-10, -3)}));
     } else if (G.shot === 'star' || G.shot === 'sun' || G.shot === 'orb' || G.shot === 'fox') {
       if (Math.random() < .8) this.parts.push(Object.assign(P(s.pal[Math.floor(rand(0, 3))], rand(260, 480)), {x: s.x + back * rand(1, 6) * z, y: s.y + rand(-3, 3) * z, vx: back * rand(4, 14), vy: rand(-8, 8)}));
+    } else if (G.shot === 'firetornado') {
+      // Embers thrown off the spinning fire (step 37).
+      for (let i = 0; i < 2; i++) if (Math.random() < .7) this.parts.push(Object.assign(P(s.pal[Math.floor(rand(0, 3))], rand(260, 460)), {x: s.x + rand(-s.r, s.r), y: this.ground() - rand(2, 22) * z, vx: rand(-20, 20), vy: -rand(10, 30)}));
     } else if (G.shot === 'talisman') {
       if (Math.random() < .5) this.parts.push(Object.assign(P(s.pal[Math.random() < .6 ? 2 : 1], rand(220, 400)), {x: s.x + back * rand(1, 5) * z, y: s.y + rand(-3, 3) * z, vx: back * rand(2, 8), vy: rand(4, 12)}));
     } else if (G.shot === 'shell') {
@@ -2044,6 +2066,19 @@ class Pet {
           const a = k * TAU / 6 + s.t / 70, j = Math.sin(s.t / 18 + k * 2) * 2 * z;
           this.pixLine(c, x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a + .35) * (r + 6 * z) + j, y + Math.sin(a + .35) * (r + 6 * z) - j, T, k % 2 ? pal[0] : '#fff27a');
         }
+        return true;
+      }
+      case 'firetornado': {
+        // A funnel of fire from the ground up, wider toward the top, its rings turning (step 37).
+        const gy = this.ground(), Hh = Math.round(24 * z), cx0 = s.x;
+        for (let i = 0; i < Hh; i++) {
+          const k = i / Hh, w = (2 + 8 * k) * z, yy = gy - i, a = s.t / 45 + i * .55;
+          for (let j = 0; j < 3; j++) {
+            const px = Math.round(cx0 + Math.cos(a + j * TAU / 3) * w), front = Math.sin(a + j * TAU / 3) > 0;
+            c.fillStyle = pal[front ? (k > .6 ? 0 : 1) : 2]; c.fillRect(px, yy, T, T);
+          }
+        }
+        c.globalAlpha = .35; c.fillStyle = pal[1]; c.fillRect(Math.round(cx0 - 3 * z), gy - Hh, Math.round(6 * z), Hh); c.globalAlpha = 1;
         return true;
       }
       case 'talisman': {
